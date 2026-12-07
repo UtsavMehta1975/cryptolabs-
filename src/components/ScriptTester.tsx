@@ -10,6 +10,9 @@ import {
   AlertCircle,
   ShieldCheck,
   Code2,
+  Save,
+  FlaskConical,
+  Check,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
@@ -17,6 +20,8 @@ import {
   mockBackendService,
   realBackendService,
 } from '../services/backend';
+
+const SCRIPT_DRAFT_KEY = 'cryptolekh_custom_python_script_v1';
 
 interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
@@ -32,11 +37,67 @@ declare global {
   }
 }
 
+interface BuiltinTestCase {
+  id: string;
+  label: string;
+  input: string;
+  key?: string;
+  expectedContains: string;
+}
+
+interface SuiteCaseResult {
+  id: string;
+  label: string;
+  passed: boolean;
+  output: string;
+  error?: string;
+}
+
+const BUILTIN_SUITE: BuiltinTestCase[] = [
+  {
+    id: 'b64',
+    label: 'Base64',
+    input: 'SGVsbG8gV29ybGQh',
+    expectedContains: 'Hello World!',
+  },
+  {
+    id: 'md5',
+    label: 'MD5 Hash',
+    input: '5d41402abc4b2a76b9719d911017c592',
+    expectedContains: 'MD5',
+  },
+  {
+    id: 'hex',
+    label: 'Hex Encoding',
+    input: '48656c6c6f20576f726c6421',
+    expectedContains: 'Hello World!',
+  },
+  {
+    id: 'url',
+    label: 'URL Percent',
+    input: 'Hello%20MagicChef%21',
+    expectedContains: 'Hello MagicChef!',
+  },
+  {
+    id: 'vigenere',
+    label: 'Vigenère + Key',
+    input: 'Lxfopvefrnhr',
+    key: 'lemon',
+    expectedContains: 'Attackatdawn',
+  },
+  {
+    id: 'caesar',
+    label: 'Caesar Cipher',
+    input: 'Khoor Zruog',
+    expectedContains: 'Hello World',
+  },
+];
+
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
 
 const STARTER_PYTHON_SCRIPT = `# Fixed standalone CyberChefUniversalClassifier starter
 # Order of checks: Hash -> Keyed Vigenere -> Hex -> URL -> Strict Base64 -> Whole-Word Caesar
-# Runs safely inside your browser via Python WebAssembly (Pyodide).
+# Press Ctrl/Cmd + Enter or click "Execute Script" below to test immediately!
 
 import base64
 import re
@@ -276,13 +337,23 @@ finally:
 json.dumps(_result)
 `;
 
+function loadSavedScript(): string {
+  try {
+    const saved = localStorage.getItem(SCRIPT_DRAFT_KEY);
+    return saved && saved.trim() ? saved : STARTER_PYTHON_SCRIPT;
+  } catch {
+    return STARTER_PYTHON_SCRIPT;
+  }
+}
+
 export const ScriptTester: React.FC = () => {
   const backendMode = useStore((s) => s.backendMode);
   const addLog = useStore((s) => s.addLog);
   const addIssue = useStore((s) => s.addIssue);
   const addToast = useStore((s) => s.addToast);
 
-  const [code, setCode] = useState(STARTER_PYTHON_SCRIPT);
+  const [code, setCode] = useState<string>(loadSavedScript);
+  const [savedFlash, setSavedFlash] = useState(false);
   const [testInput, setTestInput] = useState(
     'SGVsbG8gZnJvbSBDcnlwdG9MZWtoIQ=='
   );
@@ -292,6 +363,7 @@ export const ScriptTester: React.FC = () => {
   const [testAad, setTestAad] = useState('');
 
   const [runningScript, setRunningScript] = useState(false);
+  const [runningSuite, setRunningSuite] = useState(false);
   const [pyStatus, setPyStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [scriptResult, setScriptResult] = useState<{
     ok: boolean;
@@ -302,6 +374,9 @@ export const ScriptTester: React.FC = () => {
     entrypoint: string;
     elapsedMs: number;
   } | null>(null);
+  const [suiteResults, setSuiteResults] = useState<SuiteCaseResult[] | null>(
+    null
+  );
 
   const [comparingLive, setComparingLive] = useState(false);
   const [liveResult, setLiveResult] = useState<{
@@ -313,6 +388,18 @@ export const ScriptTester: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(SCRIPT_DRAFT_KEY, code);
+      setSavedFlash(true);
+      addLog('info', 'script', `Saved Python script draft to browser storage (${code.length} chars).`);
+      addToast('success', 'Script draft saved locally.');
+      setTimeout(() => setSavedFlash(false), 1800);
+    } catch {
+      addToast('error', 'Could not save script draft to localStorage.');
+    }
+  };
+
   const handleUploadScript = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -320,7 +407,11 @@ export const ScriptTester: React.FC = () => {
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setCode(content);
-      addLog('info', 'script', `Loaded Python file "${file.name}" (${content.length} chars) into Script Tester.`);
+      addLog(
+        'info',
+        'script',
+        `Loaded Python file "${file.name}" (${content.length} chars) into Rune Script Lab.`
+      );
       addToast('success', `Loaded "${file.name}".`);
     };
     reader.readAsText(file);
@@ -338,35 +429,52 @@ export const ScriptTester: React.FC = () => {
     addToast('success', 'Downloaded script as calculator.py.');
   };
 
+  const executePythonOnce = async (
+    pyodide: PyodideInstance,
+    userCode: string,
+    payload: { input: string; key: string; iv: string; nonce: string; aad: string }
+  ) => {
+    pyodide.globals.set('_USER_CODE', userCode);
+    pyodide.globals.set('_TEST_INPUT', payload.input);
+    pyodide.globals.set('_TEST_KEY', payload.key);
+    pyodide.globals.set('_TEST_IV', payload.iv);
+    pyodide.globals.set('_TEST_NONCE', payload.nonce);
+    pyodide.globals.set('_TEST_AAD', payload.aad);
+
+    const rawJson = String(await pyodide.runPythonAsync(PYTHON_RUNNER_HARNESS));
+    return JSON.parse(rawJson) as {
+      ok: boolean;
+      output: string;
+      stdout: string;
+      stderr: string;
+      error: string;
+      entrypoint: string;
+    };
+  };
+
+  const ensurePyodide = async (): Promise<PyodideInstance> => {
+    if (pyStatus !== 'ready') {
+      setPyStatus('loading');
+      addLog('info', 'script', 'Loading Python WASM runtime (Pyodide) in browser…');
+    }
+    const py = await loadPyodideRuntime();
+    setPyStatus('ready');
+    return py;
+  };
+
   const handleRunCustomScript = async () => {
     setRunningScript(true);
     const started = performance.now();
 
     try {
-      if (pyStatus !== 'ready') {
-        setPyStatus('loading');
-        addLog('info', 'script', 'Loading Python WASM runtime (Pyodide) in browser…');
-      }
-
-      const pyodide = await loadPyodideRuntime();
-      setPyStatus('ready');
-
-      pyodide.globals.set('_USER_CODE', code);
-      pyodide.globals.set('_TEST_INPUT', testInput);
-      pyodide.globals.set('_TEST_KEY', testKey);
-      pyodide.globals.set('_TEST_IV', testIv);
-      pyodide.globals.set('_TEST_NONCE', testNonce);
-      pyodide.globals.set('_TEST_AAD', testAad);
-
-      const rawJson = String(await pyodide.runPythonAsync(PYTHON_RUNNER_HARNESS));
-      const parsed = JSON.parse(rawJson) as {
-        ok: boolean;
-        output: string;
-        stdout: string;
-        stderr: string;
-        error: string;
-        entrypoint: string;
-      };
+      const pyodide = await ensurePyodide();
+      const parsed = await executePythonOnce(pyodide, code, {
+        input: testInput,
+        key: testKey,
+        iv: testIv,
+        nonce: testNonce,
+        aad: testAad,
+      });
 
       const elapsedMs = Math.round(performance.now() - started);
       setScriptResult({ ...parsed, elapsedMs });
@@ -375,13 +483,24 @@ export const ScriptTester: React.FC = () => {
         addLog(
           'res',
           'script',
-          `Custom Python ran via ${parsed.entrypoint}`,
+          `Executed custom Python via ${parsed.entrypoint}`,
           parsed.output + (parsed.stdout ? `\n[stdout]\n${parsed.stdout}` : ''),
           elapsedMs
         );
       } else {
-        addLog('error', 'script', 'Custom Python script raised an exception', parsed.error, elapsedMs);
-        addIssue('error', 'Script Tester (Python)', 'Custom script execution failed', parsed.error);
+        addLog(
+          'error',
+          'script',
+          'Custom Python script raised an exception',
+          parsed.error,
+          elapsedMs
+        );
+        addIssue(
+          'error',
+          'Rune Script Lab (Python)',
+          'Custom script execution failed',
+          parsed.error
+        );
       }
     } catch (err) {
       const elapsedMs = Math.round(performance.now() - started);
@@ -398,9 +517,75 @@ export const ScriptTester: React.FC = () => {
         elapsedMs,
       });
       addLog('error', 'script', `Pyodide error: ${msg}`, undefined, elapsedMs);
-      addIssue('error', 'Script Tester Runtime', msg);
+      addIssue('error', 'Rune Script Lab Runtime', msg);
     } finally {
       setRunningScript(false);
+    }
+  };
+
+  const handleRunTestSuite = async () => {
+    setRunningSuite(true);
+    const started = performance.now();
+    addLog('req', 'script', `Running ${BUILTIN_SUITE.length}-case verification suite against custom Python script…`);
+
+    try {
+      const pyodide = await ensurePyodide();
+      const results: SuiteCaseResult[] = [];
+
+      for (const tc of BUILTIN_SUITE) {
+        const res = await executePythonOnce(pyodide, code, {
+          input: tc.input,
+          key: tc.key ?? '',
+          iv: '',
+          nonce: '',
+          aad: '',
+        });
+        const passed =
+          res.ok &&
+          res.output.toLowerCase().includes(tc.expectedContains.toLowerCase());
+        results.push({
+          id: tc.id,
+          label: tc.label,
+          passed,
+          output: res.ok ? res.output : '',
+          error: res.ok ? undefined : res.error,
+        });
+      }
+
+      const elapsedMs = Math.round(performance.now() - started);
+      const passCount = results.filter((r) => r.passed).length;
+      setSuiteResults(results);
+
+      addLog(
+        passCount === results.length ? 'res' : 'warn',
+        'script',
+        `Test suite completed: ${passCount}/${results.length} passed`,
+        results
+          .map(
+            (r) =>
+              `${r.passed ? '✓' : '✗'} ${r.label}: ${r.error ? r.error.split('\n').slice(-2).join(' ') : r.output}`
+          )
+          .join('\n'),
+        elapsedMs
+      );
+
+      if (passCount < results.length) {
+        addIssue(
+          'warning',
+          'Rune Script Test Suite',
+          `${results.length - passCount} of ${results.length} test case(s) failed on your custom Python script.`
+        );
+      } else {
+        addToast('success', `All ${results.length}/${results.length} script tests passed!`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      pyodidePromise = null;
+      setPyStatus('idle');
+      addLog('error', 'script', `Suite runner failed: ${msg}`);
+      addIssue('error', 'Rune Script Test Suite', msg);
+    } finally {
+      setRunningSuite(false);
     }
   };
 
@@ -411,7 +596,7 @@ export const ScriptTester: React.FC = () => {
     addLog(
       'req',
       backendMode === 'real' ? 'api' : 'mock',
-      `POST ${backendMode === 'real' ? `${API_BASE_URL}/classify` : 'mock://classify'} (Script Tester comparison)`
+      `POST ${backendMode === 'real' ? `${API_BASE_URL}/classify` : 'mock://classify'} (Script Lab comparison)`
     );
 
     try {
@@ -450,6 +635,16 @@ export const ScriptTester: React.FC = () => {
     }
   };
 
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      void handleRunCustomScript();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      handleSaveDraft();
+    }
+  };
+
   return (
     <div className="space-y-5">
       {/* Intro Banner */}
@@ -461,22 +656,22 @@ export const ScriptTester: React.FC = () => {
               ARCANE PYTHON RUNE SANDBOX (IN-BROWSER WASM)
             </strong>
             <p className="mt-0.5 font-mono text-[11px] text-stone-600 dark:text-slate-300">
-              Inscribe or upload a new Python script (e.g.{' '}
-              <code className="rounded bg-amber-500/15 px-1 py-0.5 font-mono text-[11px] text-amber-800 dark:text-amber-300">
-                CyberChefUniversalClassifier
-              </code>
-              ) to test live in-browser and compare against the deployed{' '}
-              <code className="rounded bg-emerald-500/15 px-1 py-0.5 font-mono text-[11px] text-emerald-800 dark:text-emerald-300">
-                backend/calculator.py
-              </code>{' '}
-              oracle. Errors stream directly into <strong>root@cryptolekh:~$</strong> below.
+              Paste or upload any Python script, click{' '}
+              <strong className="text-emerald-600 dark:text-emerald-300">
+                ▶ Execute Script
+              </strong>{' '}
+              (or <kbd className="rounded border border-amber-500/40 px-1">Ctrl/⌘+Enter</kbd>), or run the built-in{' '}
+              <strong className="text-amber-600 dark:text-amber-300">
+                6-Case Test Suite
+              </strong>{' '}
+              directly right below the editor.
             </p>
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: Python Script Editor */}
+        {/* Left: Python Script Editor + Bottom Execute / Save / Test Bar */}
         <section className="arcane-panel flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-600/20 px-4 py-3 dark:border-amber-500/20">
             <div className="flex items-center gap-2">
@@ -497,24 +692,19 @@ export const ScriptTester: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-xs font-medium text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload .py
               </button>
               <button
                 type="button"
-                onClick={handleDownloadScript}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Save .py
-              </button>
-              <button
-                type="button"
-                onClick={() => setCode(STARTER_PYTHON_SCRIPT)}
+                onClick={() => {
+                  setCode(STARTER_PYTHON_SCRIPT);
+                  addToast('info', 'Reset editor to starter template.');
+                }}
                 title="Reset to starter template"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-stone-100 px-2.5 py-1.5 font-mono text-xs font-medium text-stone-700 hover:bg-stone-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
@@ -522,18 +712,88 @@ export const ScriptTester: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-4">
+          <div className="p-4 pb-3">
             <textarea
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              rows={20}
+              onKeyDown={handleEditorKeyDown}
+              rows={19}
               spellCheck={false}
-              className="w-full resize-y rounded-lg border border-slate-200 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-emerald-300 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 dark:border-slate-800"
+              className="w-full resize-y rounded-xl border border-amber-700/25 bg-[#05040a] p-3.5 font-mono text-xs leading-relaxed text-emerald-300 focus:border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 dark:border-emerald-500/25"
             />
+          </div>
+
+          {/* Dedicated Action Bar directly under the Script Editor */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-b-2xl border-t border-amber-600/20 bg-stone-100/80 px-4 py-3 dark:border-amber-500/20 dark:bg-[#080612]/90">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleRunCustomScript()}
+                disabled={runningScript || runningSuite}
+                className="spell-cast-btn animate-shimmer-flow inline-flex items-center gap-2 rounded-xl border border-amber-300/60 px-4 py-2 font-arcane text-xs font-extrabold tracking-wider text-white shadow-[0_0_16px_rgba(16,185,129,0.3)] transition hover:scale-[1.02] disabled:opacity-50"
+              >
+                {runningScript ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    {pyStatus === 'loading' ? 'Loading Python…' : 'Executing…'}
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" />
+                    Execute Script
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleRunTestSuite()}
+                disabled={runningSuite || runningScript}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3.5 py-2 font-mono text-xs font-bold text-amber-800 transition hover:bg-amber-500/25 disabled:opacity-50 dark:text-amber-300"
+              >
+                {runningSuite ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FlaskConical className="h-3.5 w-3.5" />
+                )}
+                Test Suite (6)
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                title="Save script to browser storage (Ctrl/⌘ + S)"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-mono text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+              >
+                {savedFlash ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    Saved
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-3.5 w-3.5" />
+                    Save
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadScript}
+                title="Download as calculator.py"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 font-mono text-xs font-semibold text-stone-700 transition hover:border-amber-400 dark:border-slate-700 dark:bg-[#110e20] dark:text-slate-200 dark:hover:text-amber-300"
+              >
+                <Download className="h-3.5 w-3.5" />
+                .py
+              </button>
+            </div>
           </div>
         </section>
 
-        {/* Right: Test Payload, Run Controls & Side-by-Side Comparison */}
+        {/* Right: Test Payload, Output, Suite Results & Live Backend Comparison */}
         <div className="flex flex-col gap-5">
           <section className="arcane-panel p-4">
             <h3 className="font-arcane text-sm font-bold tracking-wider text-stone-900 dark:text-amber-200">
@@ -542,16 +802,16 @@ export const ScriptTester: React.FC = () => {
 
             <div className="mt-3 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                <label className="mb-1 block font-mono text-[11px] font-medium text-stone-500 dark:text-amber-300/75">
                   Ciphertext / Encoded Data
                 </label>
                 <textarea
                   value={testInput}
                   onChange={(e) => setTestInput(e.target.value)}
-                  rows={4}
+                  rows={3}
                   spellCheck={false}
                   placeholder="Enter sample input to test against your new Python script..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                  className="w-full rounded-lg border border-amber-700/25 bg-stone-50 p-2.5 font-mono text-xs text-stone-900 focus:border-emerald-500 focus:outline-none dark:border-emerald-500/25 dark:bg-[#05040a] dark:text-emerald-200"
                 />
               </div>
 
@@ -561,65 +821,44 @@ export const ScriptTester: React.FC = () => {
                   value={testKey}
                   onChange={(e) => setTestKey(e.target.value)}
                   placeholder="Key (optional)"
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="rounded-lg border border-amber-700/25 bg-stone-50 px-2.5 py-1.5 font-mono text-xs dark:border-emerald-500/25 dark:bg-[#05040a] dark:text-emerald-200"
                 />
                 <input
                   type="text"
                   value={testIv}
                   onChange={(e) => setTestIv(e.target.value)}
                   placeholder="IV hex (optional)"
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="rounded-lg border border-amber-700/25 bg-stone-50 px-2.5 py-1.5 font-mono text-xs dark:border-emerald-500/25 dark:bg-[#05040a] dark:text-emerald-200"
                 />
                 <input
                   type="text"
                   value={testNonce}
                   onChange={(e) => setTestNonce(e.target.value)}
                   placeholder="Nonce hex (optional)"
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="rounded-lg border border-amber-700/25 bg-stone-50 px-2.5 py-1.5 font-mono text-xs dark:border-emerald-500/25 dark:bg-[#05040a] dark:text-emerald-200"
                 />
                 <input
                   type="text"
                   value={testAad}
                   onChange={(e) => setTestAad(e.target.value)}
                   placeholder="AAD (optional)"
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs dark:border-slate-800 dark:bg-slate-950"
+                  className="rounded-lg border border-amber-700/25 bg-stone-50 px-2.5 py-1.5 font-mono text-xs dark:border-emerald-500/25 dark:bg-[#05040a] dark:text-emerald-200"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => void handleRunCustomScript()}
-                  disabled={runningScript}
-                  className="spell-cast-btn animate-shimmer-flow inline-flex items-center gap-2 rounded-xl border border-amber-300/60 px-4 py-2.5 font-arcane text-xs font-extrabold tracking-wider text-white shadow-[0_0_16px_rgba(16,185,129,0.3)] transition hover:scale-[1.02] disabled:opacity-50"
-                >
-                  {runningScript ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      {pyStatus === 'loading'
-                        ? 'Loading Python WASM…'
-                        : 'Running Script…'}
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3.5 w-3.5" />
-                      Run New Python Script
-                    </>
-                  )}
-                </button>
-
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => void handleRunLiveBackend()}
                   disabled={comparingLive}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-200 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 font-mono text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
                 >
                   {comparingLive ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <GitCompare className="h-3.5 w-3.5 text-cyan-500" />
+                    <GitCompare className="h-3.5 w-3.5" />
                   )}
-                  Compare with Live Backend
+                  Compare with Live Backend (/api/classify)
                 </button>
               </div>
             </div>
@@ -628,7 +867,7 @@ export const ScriptTester: React.FC = () => {
           {/* Custom Script Output */}
           <section className="arcane-panel p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 New Script Output (Browser Python)
               </h3>
               {scriptResult && (
@@ -646,37 +885,78 @@ export const ScriptTester: React.FC = () => {
             {scriptResult ? (
               <div className="mt-2.5 space-y-2">
                 {scriptResult.ok ? (
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-emerald-500/30 bg-slate-950 p-3 font-mono text-xs text-emerald-300">
+                  <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-emerald-500/35 bg-[#05040a] p-3 font-mono text-xs text-emerald-300">
                     {scriptResult.output}
                   </pre>
                 ) : (
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 font-mono text-xs text-rose-300">
+                  <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-rose-500/45 bg-rose-950/40 p-3 font-mono text-xs text-rose-300">
                     {scriptResult.error}
                   </pre>
                 )}
 
                 {scriptResult.stdout && (
                   <div>
-                    <div className="mb-1 text-[10px] font-semibold uppercase text-slate-400">
+                    <div className="mb-1 font-mono text-[10px] font-semibold uppercase text-slate-400">
                       stdout
                     </div>
-                    <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-2 font-mono text-[11px] text-slate-300">
+                    <pre className="max-h-24 overflow-auto whitespace-pre-wrap rounded-lg bg-[#05040a] p-2 font-mono text-[11px] text-slate-300">
                       {scriptResult.stdout}
                     </pre>
                   </div>
                 )}
               </div>
             ) : (
-              <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-                Click <strong>Run New Python Script</strong> to execute your script in-browser and view its output or Python traceback here.
+              <p className="mt-2.5 font-mono text-xs text-stone-500 dark:text-slate-400">
+                Click <strong>Execute Script</strong> below the editor (or press{' '}
+                <code>Ctrl/⌘+Enter</code>) to test your script immediately.
               </p>
             )}
           </section>
 
+          {/* 6-Case Test Suite Results Matrix */}
+          {suiteResults && (
+            <section className="arcane-panel p-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  Built-in 6-Case Test Suite
+                </h3>
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                  {suiteResults.filter((r) => r.passed).length}/
+                  {suiteResults.length} PASSED
+                </span>
+              </div>
+
+              <div className="space-y-1.5 font-mono text-xs">
+                {suiteResults.map((r) => (
+                  <div
+                    key={r.id}
+                    className={`rounded-lg border px-2.5 py-2 ${
+                      r.passed
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+                        : 'border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">
+                        {r.passed ? '✓' : '✗'} {r.label}
+                      </span>
+                      <span className="text-[10px] uppercase opacity-80">
+                        {r.passed ? 'PASS' : 'FAIL'}
+                      </span>
+                    </div>
+                    <div className="mt-1 truncate text-[11px] opacity-85">
+                      {r.error ? r.error : r.output}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Live Deployed Backend Comparison */}
           <section className="arcane-panel p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 Live Backend Output (<code>backend/calculator.py</code>)
               </h3>
               {liveResult && (
@@ -692,13 +972,13 @@ export const ScriptTester: React.FC = () => {
                   {liveResult.error}
                 </pre>
               ) : (
-                <pre className="mt-2.5 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-cyan-500/30 bg-slate-950 p-3 font-mono text-xs text-cyan-300">
+                <pre className="mt-2.5 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-amber-500/35 bg-[#05040a] p-3 font-mono text-xs text-amber-200">
                   {liveResult.verdict}
                 </pre>
               )
             ) : (
-              <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">
-                Click <strong>Compare with Live Backend</strong> to run the same input against the currently deployed Vercel Python API (<code>/api/classify</code>).
+              <p className="mt-2.5 font-mono text-xs text-stone-500 dark:text-slate-400">
+                Click <strong>Compare with Live Backend</strong> to run the exact same input against the deployed Vercel Python API.
               </p>
             )}
           </section>
