@@ -151,12 +151,9 @@ class CyberChefUniversalClassifier:
             xor_res = self._check_hex_xor(hex_bytes)
             if xor_res:
                 return xor_res
-            try:
-                decoded_hex = hex_bytes.decode("utf-8")
-                if decoded_hex.isprintable() or "\n" in decoded_hex:
-                    return f"This is Hex (Base16) encoding (Decoded: {decoded_hex})"
-            except UnicodeDecodeError:
-                pass
+            decoded_hex = self._decode_clean_utf8(hex_bytes)
+            if decoded_hex is not None:
+                return f"This is Hex (Base16) encoding (Decoded: {decoded_hex})"
             return f"This is Hex (Base16) encoding ({len(hex_bytes)} bytes)"
 
         if "%" in cleaned and re.search(r"%[0-9A-Fa-f]{2}", cleaned):
@@ -177,63 +174,87 @@ class CyberChefUniversalClassifier:
         if "=" in cleaned and re.search(r"=[0-9A-Fa-f]{2}", cleaned):
             try:
                 import quopri
-                qp_dec = quopri.decodestring(cleaned.encode("ascii")).decode("utf-8", errors="ignore")
-                if qp_dec != cleaned:
+                qp_dec = quopri.decodestring(cleaned.encode("ascii")).decode("utf-8")
+                if qp_dec != cleaned and self._is_clean_text(qp_dec):
                     return f"This is Quoted-Printable encoding (Decoded: {qp_dec})"
             except Exception:
                 pass
 
+        # If a key was provided and input is alphabetic ciphertext, check classical keyed ciphers
+        # BEFORE speculative Base64/Base32/Base58 checks so words like "Lxfopvefrnhr" aren't misclassified.
+        if key_clean:
+            alpha_key = "".join(c for c in key_clean if c.isalpha())
+            if alpha_key and re.search(r"[A-Za-z]", cleaned):
+                vig_dec = self._decrypt_vigenere(cleaned, alpha_key)
+                if self._looks_like_english(vig_dec):
+                    return f"This is Vigenere cipher (Decrypted: {vig_dec}, Key: {key_clean})"
+
+                if self._is_playfair_candidate(cleaned) and not iv_clean:
+                    pf_dec = self._decrypt_playfair(cleaned, alpha_key.upper())
+                    if self._looks_like_english(pf_dec):
+                        return f"This is Playfair cipher (Decrypted: {pf_dec}, Key: {key_clean})"
+
         if self._is_base32(cleaned):
             try:
-                dec = base64.b32decode(cleaned, casefold=False).decode("utf-8", errors="ignore")
-                if dec and all(c.isprintable() or c.isspace() for c in dec):
+                compact_b32 = re.sub(r"\s+", "", cleaned)
+                padded_b32 = compact_b32 + "=" * (-len(compact_b32) % 8)
+                dec = self._decode_clean_utf8(base64.b32decode(padded_b32, casefold=False))
+                if dec is not None:
                     return f"This is Base32 encoding (Decoded: {dec})"
             except Exception:
                 pass
-            return "This is Base32 encoding"
 
         if self._is_base32hex(cleaned):
             try:
-                dec = base64.b32hexdecode(cleaned, casefold=True).decode("utf-8", errors="ignore")
-                if dec and all(c.isprintable() or c.isspace() for c in dec):
+                compact_b32h = re.sub(r"\s+", "", cleaned)
+                padded_b32h = compact_b32h + "=" * (-len(compact_b32h) % 8)
+                dec = self._decode_clean_utf8(base64.b32hexdecode(padded_b32h, casefold=True))
+                if dec is not None:
                     return f"This is Base32Hex encoding (Decoded: {dec})"
             except Exception:
                 pass
-            return "This is Base32Hex encoding"
 
         if self._is_base64(cleaned):
             try:
-                padded = cleaned + "=" * (-len(cleaned) % 4)
+                compact_b64 = re.sub(r"[\r\n\s]+", "", cleaned)
+                padded = compact_b64 + "=" * (-len(compact_b64) % 4)
                 decoded_bytes = base64.b64decode(padded, validate=True)
-                decoded_str = decoded_bytes.decode("utf-8", errors="ignore")
-                if decoded_str and any(c.isprintable() for c in decoded_str):
+                # Detect compressed binary wrapped in Base64 (e.g. Base64 -> Gzip)
+                comp_from_b64 = self._identify_compression_bytes(decoded_bytes)
+                if comp_from_b64:
+                    clean_comp = comp_from_b64.replace("This is ", "", 1)
+                    return f"This is Base64 + {clean_comp}"
+                decoded_str = self._decode_clean_utf8(decoded_bytes)
+                if decoded_str is not None:
                     return f"This is Base64 encoding (Decoded: {decoded_str})"
             except Exception:
                 pass
 
         if self._is_base64url(cleaned):
             try:
-                padded = cleaned + "=" * (-len(cleaned) % 4)
+                compact_b64u = re.sub(r"[\r\n\s]+", "", cleaned)
+                padded = compact_b64u + "=" * (-len(compact_b64u) % 4)
                 decoded_bytes = base64.urlsafe_b64decode(padded)
-                decoded_str = decoded_bytes.decode("utf-8", errors="ignore")
-                if decoded_str and any(c.isprintable() for c in decoded_str):
+                decoded_str = self._decode_clean_utf8(decoded_bytes)
+                if decoded_str is not None:
                     return f"This is Base64URL encoding (Decoded: {decoded_str})"
             except Exception:
                 pass
-            return "This is Base64URL encoding"
 
         if self._is_z85(cleaned):
             try:
                 dec_bytes = self._decode_z85(cleaned)
-                return f"This is Z85 encoding (Decoded hex: {dec_bytes.hex(' ')})"
+                dec_str = self._decode_clean_utf8(dec_bytes)
+                if dec_str is not None:
+                    return f"This is Z85 encoding (Decoded: {dec_str})"
             except Exception:
-                return "This is Z85 encoding"
+                pass
 
         if self._is_ascii85(cleaned):
             try:
                 dec_bytes = base64.a85decode(cleaned.encode("ascii"), adobe=False)
-                dec_str = dec_bytes.decode("utf-8", errors="ignore")
-                if dec_str and dec_str.isprintable():
+                dec_str = self._decode_clean_utf8(dec_bytes)
+                if dec_str is not None:
                     return f"This is Ascii85 encoding (Decoded: {dec_str})"
             except Exception:
                 pass
@@ -241,8 +262,8 @@ class CyberChefUniversalClassifier:
         if self._is_base58btc(cleaned):
             try:
                 dec_bytes = self._decode_base58(cleaned)
-                dec_str = dec_bytes.decode("utf-8", errors="ignore")
-                if dec_str and dec_str.isprintable():
+                dec_str = self._decode_clean_utf8(dec_bytes)
+                if dec_str is not None:
                     return f"This is Base58BTC encoding (Decoded: {dec_str})"
             except Exception:
                 pass
@@ -254,17 +275,16 @@ class CyberChefUniversalClassifier:
             alpha_key = "".join(c for c in key_clean if c.isalpha())
             if alpha_key:
                 vig_dec = self._decrypt_vigenere(cleaned, alpha_key)
-                if self._looks_like_english(vig_dec):
-                    return f"This is Vigenere cipher (Decrypted: {vig_dec}, Key: {key_clean})"
+                vig_score = self._english_score(vig_dec)
 
                 if self._is_playfair_candidate(cleaned) and not iv_clean:
                     pf_dec = self._decrypt_playfair(cleaned, alpha_key.upper())
-                    if self._looks_like_english(pf_dec):
+                    pf_score = self._english_score(pf_dec)
+                    if pf_score > vig_score:
                         return f"This is Playfair cipher (Decrypted: {pf_dec}, Key: {key_clean})"
 
-                if self._is_playfair_candidate(cleaned) and not iv_clean:
-                    pf_dec = self._decrypt_playfair(cleaned, alpha_key.upper())
-                    return f"This is Playfair cipher candidate (Decrypted: {pf_dec}, Key: {key_clean})"
+                if vig_score > 0:
+                    return f"This is Vigenere cipher (Decrypted: {vig_dec}, Key: {key_clean})"
 
                 return f"This is Vigenere cipher candidate (Decrypted: {vig_dec}, Key: {key_clean})"
 
@@ -414,6 +434,11 @@ class CyberChefUniversalClassifier:
         raw = self._parse_hex_bytes(text) if self._is_hex(text) else None
         if not raw:
             return None
+        return self._identify_compression_bytes(raw)
+
+    def _identify_compression_bytes(self, raw: bytes):
+        if not raw:
+            return None
 
         if raw.startswith(b"\x1f\x8b"):
             try:
@@ -543,29 +568,48 @@ class CyberChefUniversalClassifier:
         except Exception:
             return None
 
-    def _is_base32(self, data: str) -> bool:
-        if len(data) < 4 or len(data) % 8 != 0:
+    def _is_clean_text(self, text: str) -> bool:
+        if not text:
             return False
-        return all(c in BASE32_ALPHABET for c in data)
+        printable = sum(1 for c in text if c.isprintable() or c in "\t\n\r")
+        return (printable / len(text)) >= 0.92
+
+    def _decode_clean_utf8(self, raw: bytes) -> Optional[str]:
+        if not raw:
+            return None
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+        if not self._is_clean_text(text):
+            return None
+        return text
+
+    def _is_base32(self, data: str) -> bool:
+        cleaned = re.sub(r"\s+", "", data)
+        if len(cleaned) < 4 or len(cleaned) % 8 not in (0, 2, 4, 5, 7):
+            return False
+        return all(c in BASE32_ALPHABET for c in cleaned)
 
     def _is_base32hex(self, data: str) -> bool:
-        if len(data) < 4 or len(data) % 8 != 0:
+        cleaned = re.sub(r"\s+", "", data)
+        if len(cleaned) < 4 or len(cleaned) % 8 not in (0, 2, 4, 5, 7):
             return False
-        return all(c in BASE32HEX_ALPHABET for c in data)
+        return all(c in BASE32HEX_ALPHABET for c in cleaned)
 
     def _is_base64(self, data: str) -> bool:
-        if len(data) < 4:
-            return False
         cleaned = re.sub(r"[\r\n\s]+", "", data)
-        return bool(re.match(r"^[A-Za-z0-9+/]+={0,2}$", cleaned)) and len(cleaned) % 4 == 0
+        if len(cleaned) < 4 or len(cleaned) % 4 == 1:
+            return False
+        return bool(re.match(r"^[A-Za-z0-9+/]+={0,2}$", cleaned))
 
     def _is_base64url(self, data: str) -> bool:
-        if len(data) < 4:
-            return False
         cleaned = re.sub(r"[\r\n\s]+", "", data)
+        if len(cleaned) < 4 or len(cleaned) % 4 == 1:
+            return False
         if not re.match(r"^[A-Za-z0-9_-]+={0,2}$", cleaned):
             return False
-        return ("-" in cleaned or "_" in cleaned) and len(cleaned) % 4 == 0
+        return "-" in cleaned or "_" in cleaned
 
     def _is_base58btc(self, data: str) -> bool:
         if len(data) < 4:
@@ -629,6 +673,16 @@ class CyberChefUniversalClassifier:
     def _looks_like_english(self, text: str) -> bool:
         words = set(re.findall(r"[a-z]+", text.lower()))
         return bool(words & self.common_words)
+
+    def _english_score(self, text: str) -> int:
+        lower = text.lower()
+        words = set(re.findall(r"[a-z]+", lower))
+        score = len(words & self.common_words) * 3
+        # Also detect spaceless concatenated English words (e.g. "Attackatdawn")
+        for w in self.common_words:
+            if len(w) >= 4 and w in lower:
+                score += 2
+        return score
 
     def _rot13(self, text: str) -> str:
         return text.translate(str.maketrans(
@@ -786,6 +840,10 @@ class CyberChefUniversalClassifier:
         return "".join(decoded)
 
     def _check_caesar(self, data: str):
+        if self._looks_like_english(data):
+            return None
+        best = None
+        best_hits = 0
         for shift in range(1, 26):
             sample = []
             for ch in data:
@@ -795,9 +853,12 @@ class CyberChefUniversalClassifier:
                 else:
                     sample.append(ch)
             text = "".join(sample)
-            if self._looks_like_english(text):
-                return shift, text
-        return None
+            words = set(re.findall(r"[a-z]+", text.lower()))
+            hits = len(words & self.common_words)
+            if hits > best_hits:
+                best_hits = hits
+                best = (shift, text)
+        return best
 
 
 # ============================================================================
