@@ -29,7 +29,7 @@ export const InputPanel: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [samplesOpen, setSamplesOpen] = useState(false);
-  const [cryptoOpen, setCryptoOpen] = useState(false);
+  const [cryptoOpen, setCryptoOpen] = useState(true);
 
   const byteCount = getByteLength(input);
   const encodingHint = estimateEncodingHint(input);

@@ -21,7 +21,7 @@ import {
   realBackendService,
 } from '../services/backend';
 
-const SCRIPT_DRAFT_KEY = 'guptlekh_custom_python_script_v4';
+const SCRIPT_DRAFT_KEY = 'guptlekh_custom_python_script_v5';
 
 interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
@@ -111,6 +111,19 @@ class CyberChefUniversalClassifier:
         }
         self.common_bigrams = {
             "TH", "HE", "IN", "ER", "AN", "RE", "ND", "AT", "ON", "NT", "HA", "ES"
+        }
+
+    def decode(self, data: str, key: str = None) -> dict:
+        """Identifies AND returns the clean decoded plaintext (supports keyed Playfair & Vigenère)."""
+        verdict = self.identify(data, key)
+        m = re.search(r"\\((?:Decoded|Decrypted|Sample Decryption): (.*?)(?:, Key: .*?)?\\)$", verdict)
+        decoded_text = m.group(1) if m else data
+        alg = verdict.split("(")[0].replace("This is ", "").strip()
+        return {
+            "algorithm": alg,
+            "decoded": decoded_text,
+            "key_used": key,
+            "verdict": verdict,
         }
 
     def identify(self, data: str, key: str = None) -> str:
