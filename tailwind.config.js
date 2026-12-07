@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        arcane: ['"Cinzel"', 'Georgia', 'serif'],
+        arcane: ['"Cinzel"', '"Noto Serif Devanagari"', 'Georgia', 'serif'],
         mono: [
           '"JetBrains Mono"',
           'ui-monospace',

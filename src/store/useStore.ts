@@ -244,7 +244,7 @@ export const useStore = create<MagicChefStore>((set, get) => ({
       timestamp: nowTime(),
       level: 'info',
       source: 'system',
-      message: `MagicChef Console initialized. Probing Python backend at ${API_BASE_URL}...`,
+      message: `गुप्तLEKH Console initialized. Probing Python backend at ${API_BASE_URL}...`,
     },
   ],
   issues: [],

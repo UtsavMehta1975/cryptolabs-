@@ -47,7 +47,7 @@ describe('MockBackendService - Operations & Transformations', () => {
   });
 
   it('encodes and decodes Hex accurately (with delimiters)', async () => {
-    const plain = 'CryptoLekh';
+    const plain = 'GuptLEKH';
     const hex = await backend.executeRecipe(plain, {
       id: 'to_hex_space',
       steps: [
@@ -58,7 +58,7 @@ describe('MockBackendService - Operations & Transformations', () => {
         },
       ],
     });
-    expect(hex).toBe('43 72 79 70 74 6f 4c 65 6b 68');
+    expect(hex).toBe('47 75 70 74 4c 45 4b 48');
 
     const decoded = await backend.executeRecipe(hex, makeRecipe(['from_hex']));
     expect(decoded).toBe(plain);
@@ -128,7 +128,7 @@ describe('MockBackendService - Magic Engine', () => {
     expect(res.results[0].recipe.steps.map((s) => s.operationId)).toEqual([
       'from_base64',
     ]);
-    expect(res.results[0].fullOutput).toContain('CryptoLekh');
+    expect(res.results[0].fullOutput).toContain('GuptLEKH');
     expect(res.results[0].confidence).toBeGreaterThanOrEqual(75);
   });
 

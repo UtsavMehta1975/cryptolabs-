@@ -18,6 +18,8 @@ pnpm-debug.log*
 .DS_Store
 __pycache__/
 *.py[cod]
+crypto_harness/raw/
+crypto_harness/*.jsonl
 .vscode/*
 !.vscode/extensions.json
 .idea/

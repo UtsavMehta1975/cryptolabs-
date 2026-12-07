@@ -1,11 +1,11 @@
-# MagicChef Python Backend (`backend/`) — Hosted on Vercel
+# गुप्तLEKH Python Backend (`backend/`) — Hosted on Vercel
 
 This project hosts **both** the React/Vite frontend and the Python backend together on **Vercel** (zero separate backend server needed).
 
 ## Single Calculation File Architecture
 
 ```text
-cryptolekh/
+guptlekh/
 ├── api/
 │   └── index.py          <-- Vercel Python serverless entrypoint (routes /api/*)
 ├── backend/

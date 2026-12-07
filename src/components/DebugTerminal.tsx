@@ -124,7 +124,7 @@ export const DebugTerminal: React.FC = () => {
             className="inline-flex items-center gap-2 rounded-md px-2 py-1 font-mono text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/15"
           >
             <TerminalIcon className="h-3.5 w-3.5 text-amber-400" />
-            <span>root@cryptolekh:~$</span>
+            <span>root@guptlekh:~$</span>
             {terminalOpen ? (
               <ChevronDown className="h-3.5 w-3.5 text-amber-400/80" />
             ) : (

@@ -98,7 +98,7 @@ export const App: React.FC = () => {
 
         <footer className="border-t border-amber-600/25 bg-[#f5f0e6]/80 py-4 font-mono text-xs text-stone-600 backdrop-blur dark:border-amber-500/20 dark:bg-[#07060e]/85 dark:text-amber-300/70">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-            <span>◈ CRYPTOLEKH // MAGICCHEF GRIMOIRE — VERCEL + PYTHON ORACLE</span>
+            <span>◈ गुप्तLEKH // ARCANE HACKER GRIMOIRE — VERCEL + PYTHON ORACLE</span>
             <a
               href="#docs"
               onClick={(e) => {

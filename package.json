@@ -1,8 +1,8 @@
 {
-  "name": "cryptolekh",
+  "name": "guptlekh",
   "private": true,
   "version": "1.0.0",
-  "description": "MagicChef (CryptoLekh) - A modern, simplified frontend clone of CyberChef's Magic button with a swappable mock backend layer.",
+  "description": "गुप्तLEKH — Arcane Hacker Decoding Grimoire & Live Python Script Lab.",
   "type": "module",
   "engines": {
     "node": ">=18.0.0"

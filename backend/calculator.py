@@ -345,7 +345,7 @@ def _looks_like_english(text: str) -> bool:
 def get_diagnostics() -> Dict[str, Any]:
     return {
         "status": "ok",
-        "service": "cryptolekh-python-backend",
+        "service": "guptlekh-python-backend",
         "backendMode": "real",
         "runtime": f"Python {platform.python_version()}",
         "calculatorFile": "backend/calculator.py",

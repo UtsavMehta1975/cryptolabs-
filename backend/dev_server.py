@@ -24,7 +24,7 @@ from api.index import handler  # noqa: E402
 def main() -> None:
     port = int(os.environ.get("PORT", "4000"))
     server = ThreadingHTTPServer(("127.0.0.1", port), handler)
-    print(f"MagicChef Python backend listening on http://127.0.0.1:{port}/api")
+    print(f"गुप्तLEKH Python backend listening on http://127.0.0.1:{port}/api")
     print("Calculation file: backend/calculator.py")
     try:
         server.serve_forever()

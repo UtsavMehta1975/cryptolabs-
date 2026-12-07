@@ -1,6 +1,6 @@
-# MagicChef (`cryptolekh`)
+# गुप्तLEKH (`guptlekh`)
 
-**MagicChef** is a modern, lightweight frontend web application inspired by CyberChef's **Magic** button. Paste encoded text or hexadecimal data, click **✨ Magic**, and receive a ranked list of multi-layer decoding chains (recipes) scored by heuristic confidence—then apply any recipe to the Workspace or build custom chains manually.
+**गुप्तLEKH** is a modern, arcane hacker-themed decoding workbench inspired by CyberChef's **Magic** button. Paste encoded text or hexadecimal data, click **✨ Magic**, and receive a ranked list of multi-layer decoding chains (recipes) scored by heuristic confidence—then apply any recipe to the Workspace or build custom chains manually.
 
 All backend logic (operation metadata, recursive Magic search, and recipe execution) is strictly isolated behind a clean, Promise-based `BackendService` interface (`src/services/backend/`) so you can swap the local browser mock for a real HTTP API without touching any UI or state-management code.
 
@@ -51,7 +51,7 @@ npm run build
 ## Project Structure
 
 ```text
-cryptolekh/
+guptlekh/
 ├── index.html
 ├── package.json
 ├── postcss.config.js

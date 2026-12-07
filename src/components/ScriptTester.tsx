@@ -21,7 +21,7 @@ import {
   realBackendService,
 } from '../services/backend';
 
-const SCRIPT_DRAFT_KEY = 'cryptolekh_custom_python_script_v2';
+const SCRIPT_DRAFT_KEY = 'guptlekh_custom_python_script_v2';
 
 interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
@@ -339,7 +339,7 @@ export const ScriptTester: React.FC = () => {
   const [code, setCode] = useState<string>(loadSavedScript);
   const [savedFlash, setSavedFlash] = useState(false);
   const [testInput, setTestInput] = useState(
-    'SGVsbG8gZnJvbSBDcnlwdG9MZWtoIQ=='
+    'SGVsbG8gZnJvbSBHdXB0TEVLSCE='
   );
   const [testKey, setTestKey] = useState('');
   const [testIv, setTestIv] = useState('');

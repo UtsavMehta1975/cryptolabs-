@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-07T12:42:33Z",
+  "elapsed_seconds": 0.183,
+  "dataset_path": "crypto_harness/master_test_set.jsonl",
+  "total_records": 7200,
+  "total_algorithms": 15,
+  "total_pairs": 60,
+  "min_required_per_pair": 100,
+  "all_pairs_ge_100": true,
+  "underfilled_pairs": [],
+  "schema_errors": 0,
+  "duplicate_ids": 0,
+  "roundtrip_passed": 7200,
+  "roundtrip_failed": 0,
+  "roundtrip_pass_rate_pct": 100.0,
+  "per_algorithm_counts": {
+    "AES-128-GCM": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "AES-256-GCM": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "ChaCha20-Poly1305": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "affine": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "atbash": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "autokey": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "beaufort": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "caesar": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "columnar_transposition": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "gronsfeld": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "monoalphabetic": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "rail_fence": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "rot13": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "scytale": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    },
+    "vigenere": {
+      "easy": 120,
+      "medium": 120,
+      "hard": 120,
+      "insane": 120
+    }
+  },
+  "sample_failures": []
+}

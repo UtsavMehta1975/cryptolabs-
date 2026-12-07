@@ -700,7 +700,7 @@ export class MockBackendService implements BackendService {
   async checkHealth(): Promise<BackendHealth> {
     return {
       status: 'degraded',
-      service: 'cryptolekh-local-mock',
+      service: 'guptlekh-local-mock',
       backendMode: 'mock',
       runtime: 'Browser JavaScript (Fallback Mock)',
       calculatorFile: 'src/services/backend/mockBackend.ts',

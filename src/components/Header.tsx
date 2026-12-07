@@ -69,8 +69,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-arcane bg-gradient-to-r from-amber-600 via-emerald-600 to-purple-700 bg-clip-text text-xl font-extrabold tracking-widest text-transparent dark:from-amber-300 dark:via-emerald-300 dark:to-fuchsia-400">
-                CRYPTOLEKH
+              <h1 className="font-arcane bg-gradient-to-r from-amber-600 via-emerald-600 to-purple-700 bg-clip-text text-xl font-extrabold tracking-wider text-transparent dark:from-amber-300 dark:via-emerald-300 dark:to-fuchsia-400">
+                <span lang="hi">गुप्त</span>LEKH
               </h1>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings }) => {
               </span>
             </div>
             <p className="font-mono text-[11px] tracking-wide text-stone-600 dark:text-emerald-400/75">
-              ◈ MAGICCHEF // ARCANE HACKER GRIMOIRE
+              ◈ गुप्तLEKH // ARCANE HACKER GRIMOIRE
             </p>
           </div>
         </div>

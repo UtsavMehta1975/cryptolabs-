@@ -1,0 +1,278 @@
+{
+  "target_per_pair": 120,
+  "ingest_stats": {
+    "ingested": 1440,
+    "skipped_bucket_full": 32180,
+    "quarantined": 426
+  },
+  "total_classical_records": 5760,
+  "total_from_corpus": 1440,
+  "total_synthetic_gap_fill": 4320,
+  "total_quarantined": 426,
+  "per_algorithm_difficulty": {
+    "caesar": {
+      "easy": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "rot13": {
+      "easy": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "atbash": {
+      "easy": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "affine": {
+      "easy": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "vigenere": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "beaufort": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "gronsfeld": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "autokey": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "rail_fence": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "scytale": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "columnar_transposition": {
+      "easy": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    },
+    "monoalphabetic": {
+      "easy": {
+        "from_corpus": 120,
+        "synthetic_added": 0,
+        "total": 120
+      },
+      "medium": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "hard": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      },
+      "insane": {
+        "from_corpus": 0,
+        "synthetic_added": 120,
+        "total": 120
+      }
+    }
+  }
+}

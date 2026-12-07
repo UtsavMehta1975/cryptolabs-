@@ -90,7 +90,7 @@ export const SAMPLE_INPUTS: SampleInput[] = [
     id: 'base64_json',
     label: 'Base64 JSON',
     description: 'Single-layer Base64 encoded JSON payload',
-    value: 'eyJhcHAiOiJNYWdpY0NoZWYiLCJzdGF0dXMiOiJyZWFkeSIsIm1lc3NhZ2UiOiJIZWxsbyBmcm9tIENyeXB0b0xla2ghIn0=',
+    value: 'eyJhcHAiOiJHdXB0TEVLSCIsInN0YXR1cyI6InJlYWR5IiwibWVzc2FnZSI6IkhlbGxvIGZyb20gR3VwdExFS0ghIn0=',
   },
   {
     id: 'url_base64',
