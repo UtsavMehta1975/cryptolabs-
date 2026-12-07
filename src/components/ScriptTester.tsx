@@ -21,7 +21,7 @@ import {
   realBackendService,
 } from '../services/backend';
 
-const SCRIPT_DRAFT_KEY = 'guptlekh_custom_python_script_v3';
+const SCRIPT_DRAFT_KEY = 'guptlekh_custom_python_script_v4';
 
 interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
@@ -121,19 +121,7 @@ class CyberChefUniversalClassifier:
         if hash_type:
             return f"This is a Hash ({hash_type})"
 
-        # 2. Universal Base64 Detection & Decoding
-        if self._is_base64(cleaned_data):
-            try:
-                padded_data = cleaned_data + "=" * (-len(cleaned_data) % 4)
-                decoded_bytes = base64.b64decode(padded_data, validate=True)
-                decoded_str = decoded_bytes.decode("utf-8", errors="ignore")
-
-                if decoded_str and any(c.isprintable() for c in decoded_str):
-                    return f"This is Base64 (Decoded: {decoded_str})"
-            except Exception:
-                pass
-
-        # 3. Keyed Classical Ciphers (Playfair & Vigenère)
+        # 2. Keyed Classical Ciphers (Playfair & Vigenère) when user supplies a key
         if key and key.strip():
             cleaned_key = "".join([c for c in key if c.isalpha()])
             if cleaned_key:
@@ -152,6 +140,19 @@ class CyberChefUniversalClassifier:
                         return f"This is Playfair cipher candidate (Decrypted: {pf_dec}, Key: {key})"
 
                 return f"This is Vigenere cipher candidate (Decrypted: {vig_dec}, Key: {key})"
+
+        # 3. Strict Universal Base64 Detection & Decoding (rejects binary/control-byte garbage)
+        if self._is_base64(cleaned_data):
+            try:
+                compact_b64 = re.sub(r"[\\r\\n\\s]+", "", cleaned_data)
+                padded_data = compact_b64 + "=" * (-len(compact_b64) % 4)
+                decoded_bytes = base64.b64decode(padded_data, validate=True)
+                decoded_str = decoded_bytes.decode("utf-8")
+
+                if decoded_str and all(c.isprintable() or c in "\\t\\n\\r" for c in decoded_str):
+                    return f"This is Base64 (Decoded: {decoded_str})"
+            except Exception:
+                pass
 
         # 4. Universal Hex / Hexadecimal Detection
         if self._is_hex(cleaned_data):
@@ -235,8 +236,28 @@ class CyberChefUniversalClassifier:
 
     def _looks_like_english(self, text: str) -> bool:
         lower = text.lower()
-        word_hits = sum(1 for word in self.common_words if word in lower)
-        return word_hits >= 2 or (word_hits >= 1 and self._bigram_score(text) >= 4)
+        letters = [c for c in lower if "a" <= c <= "z"]
+        if len(letters) < 4:
+            return False
+
+        # Reject random consonant-heavy gibberish (normal English is ~32-45% vowels)
+        vowels = sum(1 for c in letters if c in "aeiouy")
+        vowel_ratio = vowels / len(letters)
+        if not (0.24 <= vowel_ratio <= 0.56):
+            return False
+
+        if " " in text.strip():
+            words = set(re.findall(r"[a-z]+", lower))
+            word_hits = len(words & self.common_words)
+            return word_hits >= 2 or (word_hits >= 1 and self._bigram_score(text) >= 2)
+
+        # Spaceless ciphertext (e.g. Playfair/Vigenere): ignore 2-letter substrings like "is"/"at"
+        long_words = {w for w in self.common_words if len(w) >= 3}
+        long_hits = sum(1 for word in long_words if word in lower)
+        bigram_density = self._bigram_score(text) / max(1, len(letters) - 1)
+        return (long_hits >= 2 and bigram_density >= 0.06) or (
+            long_hits >= 1 and self._bigram_score(text) >= 4 and bigram_density >= 0.08
+        )
 
     def _is_base64(self, data: str) -> bool:
         if len(data) < 4:
