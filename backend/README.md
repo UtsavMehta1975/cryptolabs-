@@ -1,49 +1,36 @@
-# MagicChef Backend (`backend/`)
+# MagicChef Python Backend (`backend/`) — Hosted on Vercel
 
-Standalone Express + TypeScript API server for **MagicChef (`cryptolekh`)**.
+This project hosts **both** the React/Vite frontend and the Python backend together on **Vercel** (zero separate backend server needed).
 
-## Single-File Calculation Architecture
-
-All decoding logic, cryptographic operations, heuristics, and Magic search live in **one file**:
-
-- **`src/calculator.ts`** — The **only file** backend developers need to edit to add operations, upgrade scoring heuristics, or replace the Magic algorithm.
+## Single Calculation File Architecture
 
 ```text
-backend/
-├── package.json
-├── tsconfig.json
-├── .env.example
-├── README.md
-└── src/
-    ├── calculator.ts   <-- EDIT ONLY THIS FILE FOR ALL CALCULATIONS
-    ├── server.ts       <-- Express HTTP wiring & validation
-    └── types.ts        <-- Shared JSON request/response interfaces
+cryptolekh/
+├── api/
+│   └── index.py          <-- Vercel Python serverless entrypoint (routes /api/*)
+├── backend/
+│   ├── calculator.py     <-- ONLY FILE TO EDIT FOR ALL CRYPTO & MAGIC CALCULATIONS
+│   ├── dev_server.py     <-- Local stdlib HTTP server for development (port 4000)
+│   └── README.md
+├── requirements.txt      <-- Python packages installed by Vercel (pycryptodome, zstandard, lz4, brotli)
+└── vercel.json           <-- Routes /api/* to api/index.py and everything else to Vite dist/
 ```
 
-## Exported Calculation Functions (`src/calculator.ts`)
+### Developer Workflow
 
-| Function | HTTP Endpoint | Purpose |
-| --- | --- | --- |
-| `getOperations()` | `GET /api/operations` | Returns metadata for available operations |
-| `runMagicCalculation(request)` | `POST /api/magic` | Runs Magic search and returns top 5 ranked recipes |
-| `executeRecipeCalculation(input, recipe)` | `POST /api/execute` | Runs an explicit operation chain on `input` |
+1. **Test new ideas right on the website:** Open the **Script Tester** panel on the website to edit & execute Python scripts live in a browser WebAssembly sandbox (`Pyodide`) and compare outputs side-by-side against the deployed `backend/calculator.py`.
+2. **Deploy changes:** Copy your finalized code into **`backend/calculator.py`** and push to `main` — Vercel automatically rebuilds and deploys both the frontend and `/api/*` Python endpoints.
+3. **Debug live on the website:** Open the **Debug Terminal** drawer in the app header to inspect live API requests, response timings, stack traces, and backend library/health diagnostics.
 
 ## Run Locally
 
 ```bash
-cd backend
-npm install
+# Optional: install extra crypto/compression libraries locally
+pip3 install -r requirements.txt
+
+# Terminal 1: Start local Python backend (port 4000)
+python3 backend/dev_server.py
+
+# Terminal 2: Start Vite frontend (proxies /api -> localhost:4000)
 npm run dev
 ```
-
-The API listens on `http://localhost:4000` by default.
-
-## Connect the Frontend to This Backend
-
-In the project root (`/Users/stony/cryptolekh`), create a `.env` file (or set an Environment Variable in Vercel):
-
-```bash
-VITE_API_BASE_URL=http://localhost:4000/api
-```
-
-When `VITE_API_BASE_URL` is set, the frontend (`src/services/backend/index.ts`) automatically switches from `MockBackendService` to `RealBackendService`, hides the mock-backend warning banner, and enables **Intensive mode**.

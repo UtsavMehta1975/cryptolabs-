@@ -83,19 +83,35 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
             <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  <Server className="h-4 w-4 text-amber-500" />
-                  {backendMode === 'mock' ? 'Mock (Local Simulation)' : 'Real HTTP API'}
+                  <Server
+                    className={`h-4 w-4 ${
+                      backendMode === 'real' ? 'text-emerald-500' : 'text-amber-500'
+                    }`}
+                  />
+                  {backendMode === 'real'
+                    ? 'Vercel Python API (/api)'
+                    : 'Local Mock (Fallback)'}
                 </span>
-                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    backendMode === 'real'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
                   {backendMode.toUpperCase()}
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                All Magic analysis and recipe executions are routed through{' '}
+                Production calculations live in the single file{' '}
                 <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[10px] dark:bg-slate-800">
-                  src/services/backend/index.ts
+                  backend/calculator.py
+                </code>{' '}
+                and are served on Vercel via{' '}
+                <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[10px] dark:bg-slate-800">
+                  api/index.py
                 </code>
-                . Swap the export there to connect a real backend server.
+                .
               </p>
               {settings.dismissMockBanner && (
                 <button

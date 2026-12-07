@@ -1,13 +1,14 @@
 /**
- * Real HTTP Backend Service implementation.
- *
- * Activated automatically when `VITE_API_BASE_URL` is configured in `.env`
- * or in Vercel Environment Variables (e.g. `http://localhost:4000/api` or
- * `https://your-backend-host.com/api`).
+ * Real HTTP Backend Service implementation targeting Vercel Python API (`/api/*`)
+ * or any external `VITE_API_BASE_URL`.
  */
 
 import type {
+  BackendHealth,
   BackendService,
+  ClassifyRequest,
+  ClassifyResponse,
+  CryptoParams,
   ExecuteRecipeResponse,
   MagicRequest,
   MagicResponse,
@@ -15,16 +16,36 @@ import type {
   Recipe,
 } from './types';
 
+export class ApiRequestError extends Error {
+  public readonly status: number;
+  public readonly endpoint: string;
+  public readonly traceback?: string;
+
+  constructor(
+    message: string,
+    status: number,
+    endpoint: string,
+    traceback?: string
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.endpoint = endpoint;
+    this.traceback = traceback;
+  }
+}
+
 export class RealBackendService implements BackendService {
   public readonly mode = 'real' as const;
-  private readonly baseUrl: string;
+  public readonly baseUrl: string;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
   private async requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${this.baseUrl}${path}`, {
+    const endpoint = `${this.baseUrl}${path}`;
+    const res = await fetch(endpoint, {
       headers: {
         'Content-Type': 'application/json',
         ...(init?.headers ?? {}),
@@ -32,22 +53,47 @@ export class RealBackendService implements BackendService {
       ...init,
     });
 
-    if (!res.ok) {
-      let detail = `${res.status} ${res.statusText}`;
-      try {
-        const body = (await res.json()) as { error?: string };
-        if (body?.error) detail = body.error;
-      } catch {
-        // Ignore non-JSON error bodies
-      }
-      throw new Error(`Backend API error (${path}): ${detail}`);
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const textPreview = (await res.text()).slice(0, 180);
+      throw new ApiRequestError(
+        `Non-JSON response (${res.status}) from ${endpoint}: ${textPreview || 'empty body'}`,
+        res.status,
+        endpoint
+      );
     }
 
-    return (await res.json()) as T;
+    const body = (await res.json()) as Record<string, unknown>;
+    if (!res.ok) {
+      const errMsg =
+        typeof body.error === 'string'
+          ? body.error
+          : `${res.status} ${res.statusText}`;
+      const tb = typeof body.traceback === 'string' ? body.traceback : undefined;
+      throw new ApiRequestError(errMsg, res.status, endpoint, tb);
+    }
+
+    return body as unknown as T;
+  }
+
+  async checkHealth(): Promise<BackendHealth> {
+    const data = await this.requestJson<BackendHealth>('/health');
+    return {
+      ...data,
+      endpoint: `${this.baseUrl}/health`,
+      checkedAt: new Date().toISOString(),
+    };
   }
 
   async getOperations(): Promise<Operation[]> {
     return this.requestJson<Operation[]>('/operations');
+  }
+
+  async classify(request: ClassifyRequest): Promise<ClassifyResponse> {
+    return this.requestJson<ClassifyResponse>('/classify', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
   }
 
   async runMagic(request: MagicRequest): Promise<MagicResponse> {
@@ -57,10 +103,18 @@ export class RealBackendService implements BackendService {
     });
   }
 
-  async executeRecipe(input: string, recipe: Recipe): Promise<string> {
+  async executeRecipe(
+    input: string,
+    recipe: Recipe,
+    cryptoParams?: CryptoParams
+  ): Promise<string> {
     const data = await this.requestJson<ExecuteRecipeResponse>('/execute', {
       method: 'POST',
-      body: JSON.stringify({ input, recipe }),
+      body: JSON.stringify({
+        input,
+        recipe,
+        ...(cryptoParams ?? {}),
+      }),
     });
     return data.output;
   }

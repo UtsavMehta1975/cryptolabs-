@@ -1,27 +1,33 @@
 /**
  * Backend Service Entrypoint
  *
- * All frontend components and state stores MUST import `backendService` from
- * this module rather than importing `mockBackend.ts` or `realBackend.ts` directly.
- *
- * AUTOMATIC SWITCH:
- * - Set `VITE_API_BASE_URL` (e.g., `http://localhost:4000/api`) in `.env` or
- *   Vercel Environment Variables to use the real `backend/` HTTP API.
- * - Leave `VITE_API_BASE_URL` unset to run with the local browser mock backend.
+ * Automatically connects to the Vercel Python serverless backend (`/api/*`)
+ * or `VITE_API_BASE_URL` when reachable, and falls back gracefully to the
+ * local browser `MockBackendService` if the API server is offline.
  */
 
 import { MockBackendService } from './mockBackend';
 import { RealBackendService } from './realBackend';
 import type { BackendService } from './types';
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL?.trim() || '/api';
 
-export const backendService: BackendService = apiBaseUrl
-  ? new RealBackendService(apiBaseUrl)
-  : new MockBackendService();
+export const realBackendService = new RealBackendService(API_BASE_URL);
+export const mockBackendService = new MockBackendService();
+
+// Default singleton exported for backward compatibility
+export const backendService: BackendService = realBackendService;
+
+export { ApiRequestError } from './realBackend';
 
 export type {
+  BackendHealth,
+  BackendIssue,
   BackendService,
+  ClassifyRequest,
+  ClassifyResponse,
+  CryptoParams,
   ExecuteRecipeRequest,
   ExecuteRecipeResponse,
   MagicRequest,

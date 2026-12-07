@@ -1,5 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Upload, Trash2, FileCode2, History, ChevronDown } from 'lucide-react';
+import {
+  Upload,
+  Trash2,
+  FileCode2,
+  History,
+  ChevronDown,
+  ChevronRight,
+  KeyRound,
+} from 'lucide-react';
 import { useStore } from '../store/useStore';
 import {
   estimateEncodingHint,
@@ -10,17 +18,24 @@ import {
 
 export const InputPanel: React.FC = () => {
   const input = useStore((s) => s.input);
+  const cryptoParams = useStore((s) => s.cryptoParams);
   const recentInputs = useStore((s) => s.recentInputs);
   const setInput = useStore((s) => s.setInput);
+  const setCryptoParam = useStore((s) => s.setCryptoParam);
+  const clearCryptoParams = useStore((s) => s.clearCryptoParams);
   const clearInput = useStore((s) => s.clearInput);
   const runMagic = useStore((s) => s.runMagic);
   const addToast = useStore((s) => s.addToast);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [samplesOpen, setSamplesOpen] = useState(false);
+  const [cryptoOpen, setCryptoOpen] = useState(false);
 
   const byteCount = getByteLength(input);
   const encodingHint = estimateEncodingHint(input);
+  const activeCryptoCount = Object.values(cryptoParams).filter((v) =>
+    v.trim()
+  ).length;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -141,11 +156,101 @@ export const InputPanel: React.FC = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          rows={10}
+          rows={9}
           spellCheck={false}
-          placeholder="Paste Base64, Hex, URL-encoded text, Char Codes, ROT13, or Gzipped Base64 here... (Ctrl/⌘ + Enter to run Magic)"
+          placeholder="Paste Base64, Hex, hashes, PEM/PGP, JWE, ciphers, compressed hex, or ciphertext here... (Ctrl/⌘ + Enter to run Magic)"
           className="w-full resize-y rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
         />
+
+        {/* Optional Key / IV / Nonce / AAD drawer for CyberChefUniversalClassifier */}
+        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/50">
+          <button
+            type="button"
+            onClick={() => setCryptoOpen((o) => !o)}
+            className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              {cryptoOpen ? (
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              )}
+              <KeyRound className="h-3.5 w-3.5 text-cyan-500" />
+              Optional Crypto Parameters (Key / IV / Nonce / AAD)
+            </span>
+            {activeCryptoCount > 0 && (
+              <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
+                {activeCryptoCount} set
+              </span>
+            )}
+          </button>
+
+          {cryptoOpen && (
+            <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Key (UTF-8, hex, or PEM)
+                  </label>
+                  <input
+                    type="text"
+                    value={cryptoParams.key}
+                    onChange={(e) => setCryptoParam('key', e.target.value)}
+                    placeholder="e.g. secretkey or hex key"
+                    className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    IV (hex for AES-CBC)
+                  </label>
+                  <input
+                    type="text"
+                    value={cryptoParams.iv}
+                    onChange={(e) => setCryptoParam('iv', e.target.value)}
+                    placeholder="16-byte hex IV"
+                    className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Nonce (hex for GCM/CTR/ChaCha20)
+                  </label>
+                  <input
+                    type="text"
+                    value={cryptoParams.nonce}
+                    onChange={(e) => setCryptoParam('nonce', e.target.value)}
+                    placeholder="12-byte hex nonce"
+                    className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    AAD (optional associated data)
+                  </label>
+                  <input
+                    type="text"
+                    value={cryptoParams.aad}
+                    onChange={(e) => setCryptoParam('aad', e.target.value)}
+                    placeholder="Additional authenticated data"
+                    className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+              {activeCryptoCount > 0 && (
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={clearCryptoParams}
+                    className="text-[11px] font-medium text-rose-500 hover:underline"
+                  >
+                    Clear crypto params
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Recent Inputs */}
         {recentInputs.length > 0 && (
@@ -170,7 +275,7 @@ export const InputPanel: React.FC = () => {
       </div>
 
       {/* Status Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/70 px-4 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400 rounded-b-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50/70 px-4 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-400">
         <div className="flex items-center gap-4">
           <span>
             Size:{' '}

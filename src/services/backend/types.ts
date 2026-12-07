@@ -1,9 +1,6 @@
 /**
  * Shared types for the MagicChef backend service layer.
- *
- * All request/response models are intentionally JSON-serializable so the
- * local mock backend can be swapped for a real HTTP API with zero changes
- * to React components or Zustand store consumers.
+ * All payloads are JSON-serializable for seamless Vercel Python API / local mock switching.
  */
 
 export type OperationCategory =
@@ -30,9 +27,7 @@ export interface Operation {
   description: string;
   category: OperationCategory;
   parameters?: OperationParameter[];
-  /** Indicates whether this operation is a candidate in Magic auto-detection */
   supportsMagic?: boolean;
-  /** Marks operations that are currently stubbed in the mock backend */
   isStub?: boolean;
 }
 
@@ -47,7 +42,14 @@ export interface Recipe {
   steps: RecipeStep[];
 }
 
-export interface MagicRequest {
+export interface CryptoParams {
+  key?: string;
+  iv?: string;
+  nonce?: string;
+  aad?: string;
+}
+
+export interface MagicRequest extends CryptoParams {
   input: string;
   depth: number;
   intensive: boolean;
@@ -56,13 +58,9 @@ export interface MagicRequest {
 export interface MagicResult {
   rank: number;
   recipe: Recipe;
-  /** Confidence score normalized to 0–100 */
   confidence: number;
-  /** Truncated preview of the decoded output (up to 200 chars) */
   preview: string;
-  /** Full decoded text output */
   fullOutput: string;
-  /** Heuristic metrics used to score the result */
   metrics: {
     isValidUtf8: boolean;
     printableRatio: number;
@@ -73,11 +71,22 @@ export interface MagicResult {
 export interface MagicResponse {
   results: MagicResult[];
   detectedEncoding: string;
+  classifierVerdict?: string;
   elapsedMs: number;
   backendMode: 'mock' | 'real';
 }
 
-export interface ExecuteRecipeRequest {
+export interface ClassifyRequest extends CryptoParams {
+  input: string;
+}
+
+export interface ClassifyResponse {
+  verdict: string;
+  elapsedMs: number;
+  backendMode: 'mock' | 'real';
+}
+
+export interface ExecuteRecipeRequest extends CryptoParams {
   input: string;
   recipe: Recipe;
 }
@@ -87,16 +96,34 @@ export interface ExecuteRecipeResponse {
   elapsedMs: number;
 }
 
-/**
- * Contract for the backend service.
- *
- * To integrate a real server, implement this interface using `fetch` / axios
- * against your HTTP endpoints (e.g., GET /operations, POST /magic, POST /execute)
- * and export that implementation in `src/services/backend/index.ts`.
- */
+export interface BackendIssue {
+  severity: 'error' | 'warning' | 'info';
+  source: string;
+  message: string;
+  details?: string;
+}
+
+export interface BackendHealth {
+  status: 'ok' | 'degraded' | 'offline';
+  service: string;
+  backendMode: 'mock' | 'real';
+  runtime: string;
+  calculatorFile: string;
+  libraries: Record<string, boolean>;
+  issues: BackendIssue[];
+  endpoint?: string;
+  checkedAt?: string;
+}
+
 export interface BackendService {
   readonly mode: 'mock' | 'real';
+  checkHealth(): Promise<BackendHealth>;
   getOperations(): Promise<Operation[]>;
+  classify(request: ClassifyRequest): Promise<ClassifyResponse>;
   runMagic(request: MagicRequest): Promise<MagicResponse>;
-  executeRecipe(input: string, recipe: Recipe): Promise<string>;
+  executeRecipe(
+    input: string,
+    recipe: Recipe,
+    cryptoParams?: CryptoParams
+  ): Promise<string>;
 }

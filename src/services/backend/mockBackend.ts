@@ -16,7 +16,11 @@
 
 import pako from 'pako';
 import type {
+  BackendHealth,
   BackendService,
+  ClassifyRequest,
+  ClassifyResponse,
+  CryptoParams,
   MagicRequest,
   MagicResponse,
   MagicResult,
@@ -693,12 +697,61 @@ export class MockBackendService implements BackendService {
     await new Promise((resolve) => setTimeout(resolve, this.simulatedDelayMs));
   }
 
+  async checkHealth(): Promise<BackendHealth> {
+    return {
+      status: 'degraded',
+      service: 'cryptolekh-local-mock',
+      backendMode: 'mock',
+      runtime: 'Browser JavaScript (Fallback Mock)',
+      calculatorFile: 'src/services/backend/mockBackend.ts',
+      libraries: {
+        pako: true,
+        pycryptodome: false,
+        zstandard: false,
+        lz4: false,
+        brotli: false,
+      },
+      issues: [
+        {
+          severity: 'warning',
+          source: 'Backend Connection',
+          message:
+            'Running in local browser mock mode. Python backend (/api) is not currently active.',
+        },
+      ],
+      checkedAt: new Date().toISOString(),
+    };
+  }
+
   async getOperations(): Promise<Operation[]> {
     // MOCK: Replace with `GET /api/operations`
     return MOCK_OPERATIONS.map((op) => ({ ...op }));
   }
 
-  async executeRecipe(input: string, recipe: Recipe): Promise<string> {
+  async classify(request: ClassifyRequest): Promise<ClassifyResponse> {
+    const started = performance.now();
+    const detected = detectInputEncoding(request.input);
+    const magic = await this.runMagic({
+      input: request.input,
+      depth: 2,
+      intensive: false,
+    });
+    const top = magic.results[0];
+    const verdict = top
+      ? `Mock Classifier: ${detected} (Decoded: ${top.fullOutput})`
+      : `Mock Classifier: ${detected}`;
+    return {
+      verdict,
+      elapsedMs: Math.round(performance.now() - started),
+      backendMode: this.mode,
+    };
+  }
+
+  async executeRecipe(
+    input: string,
+    recipe: Recipe,
+    _cryptoParams?: CryptoParams
+  ): Promise<string> {
     // MOCK: Replace with `POST /api/execute`
     if (!recipe || recipe.steps.length === 0) {
       return input;
