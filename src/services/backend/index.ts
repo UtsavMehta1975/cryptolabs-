@@ -2,17 +2,23 @@
  * Backend Service Entrypoint
  *
  * All frontend components and state stores MUST import `backendService` from
- * this module rather than importing `mockBackend.ts` directly.
+ * this module rather than importing `mockBackend.ts` or `realBackend.ts` directly.
  *
- * TO SWAP IN A REAL BACKEND API:
- *   1. Implement `BackendService` in `./realBackend.ts` (calling your HTTP API).
- *   2. Replace `new MockBackendService()` below with `new RealBackendService(API_BASE_URL)`.
+ * AUTOMATIC SWITCH:
+ * - Set `VITE_API_BASE_URL` (e.g., `http://localhost:4000/api`) in `.env` or
+ *   Vercel Environment Variables to use the real `backend/` HTTP API.
+ * - Leave `VITE_API_BASE_URL` unset to run with the local browser mock backend.
  */
 
 import { MockBackendService } from './mockBackend';
+import { RealBackendService } from './realBackend';
 import type { BackendService } from './types';
 
-export const backendService: BackendService = new MockBackendService();
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
+export const backendService: BackendService = apiBaseUrl
+  ? new RealBackendService(apiBaseUrl)
+  : new MockBackendService();
 
 export type {
   BackendService,
