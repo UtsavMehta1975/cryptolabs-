@@ -21,7 +21,7 @@ import {
   realBackendService,
 } from '../services/backend';
 
-const SCRIPT_DRAFT_KEY = 'cryptolekh_custom_python_script_v1';
+const SCRIPT_DRAFT_KEY = 'cryptolekh_custom_python_script_v2';
 
 interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
@@ -95,140 +95,124 @@ const BUILTIN_SUITE: BuiltinTestCase[] = [
 
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
 
-const STARTER_PYTHON_SCRIPT = `# Fixed standalone CyberChefUniversalClassifier starter
-# Order of checks: Hash -> Keyed Vigenere -> Hex -> URL -> Strict Base64 -> Whole-Word Caesar
-# Press Ctrl/Cmd + Enter or click "Execute Script" below to test immediately!
-
-import base64
-import re
+const STARTER_PYTHON_SCRIPT = `import base64
+import binascii
 import urllib.parse
 import zlib
+import re
 
 
 class CyberChefUniversalClassifier:
-    COMMON_WORDS = {
-        "the", "and", "this", "that", "is", "cipher", "secret",
-        "hello", "world", "for", "with", "you", "attack", "dawn", "message"
-    }
-
     def identify(self, data: str, key: str = None) -> str:
-        if not data or not data.strip():
-            return "Empty input"
+        cleaned_data = data.strip()
 
-        cleaned = data.strip()
-
-        # 1. Strict Hash Identification (MUST run before Hex & Base64!)
-        hash_type = self._identify_hash(cleaned)
+        # 1. Hash Identification (checked before Base64/Hex so digests aren't misread)
+        hash_type = self._identify_hash(cleaned_data)
         if hash_type:
             return f"This is a Hash ({hash_type})"
 
-        # 2. Keyed Vigenere Cipher (when key is provided)
-        if key and key.strip():
-            cleaned_key = "".join(c for c in key if c.isalpha())
-            if cleaned_key:
-                decrypted = self._decrypt_vigenere(cleaned, cleaned_key)
-                return f"This is Vigenere cipher (Decrypted: {decrypted}, Key: {key})"
-
-        # 3. Hex / Hexadecimal Detection (before Base64)
-        if self._is_hex(cleaned):
-            hex_clean = re.sub(r"[\\s:,-]+", "", cleaned.replace("0x", "").replace("0X", ""))
-            raw = bytes.fromhex(hex_clean)
-            decoded_hex = self._decode_clean_utf8(raw)
-            if decoded_hex is not None:
-                return f"This is Hex encoding (Decoded: {decoded_hex})"
-            return f"This is Hex / Hexadecimal encoding ({len(raw)} bytes)"
-
-        # 4. URL Percent Encoding
-        if "%" in cleaned and re.search(r"%[0-9A-Fa-f]{2}", cleaned):
-            decoded_url = urllib.parse.unquote(cleaned)
-            if decoded_url != cleaned:
-                return f"This is URL encoding (Decoded: {decoded_url})"
-
-        # 5. Strict Base64 (supports multiline & unpadded, rejects binary garbage)
-        if self._is_base64(cleaned):
+        # 2. Universal Base64 Detection & Decoding
+        if self._is_base64(cleaned_data):
             try:
-                compact = re.sub(r"[\\r\\n\\s]+", "", cleaned)
-                padded = compact + "=" * (-len(compact) % 4)
-                decoded_bytes = base64.b64decode(padded, validate=True)
-                if decoded_bytes.startswith(b"\\x1f\\x8b"):
-                    decompressed = zlib.decompress(decoded_bytes, 16 + zlib.MAX_WBITS).decode("utf-8", errors="replace")
-                    return f"This is Base64 + GZIP (Decompressed: {decompressed})"
-                decoded_str = self._decode_clean_utf8(decoded_bytes)
-                if decoded_str is not None:
+                padded_data = cleaned_data + "=" * (-len(cleaned_data) % 4)
+                decoded_bytes = base64.b64decode(padded_data, validate=True)
+                decoded_str = decoded_bytes.decode("utf-8", errors="ignore")
+
+                if decoded_str and any(c.isprintable() for c in decoded_str):
                     return f"This is Base64 (Decoded: {decoded_str})"
             except Exception:
                 pass
 
-        # 6. Whole-Word Caesar Cipher Detection (scores all 25 shifts)
-        caesar_match = self._check_caesar(cleaned)
+        # 3. Universal Vigenère Cipher Detection & Decryption
+        if key and key.strip():
+            cleaned_key = "".join([c for c in key if c.isalpha()])
+            if cleaned_key:
+                decrypted = self._decrypt_vigenere(cleaned_data, cleaned_key)
+                return f"This is vigenere cipher (Decrypted: {decrypted}, Key: {key})"
+
+        # 4. Universal Hex / Hexadecimal Detection
+        if self._is_hex(cleaned_data):
+            try:
+                hex_clean = cleaned_data.replace(" ", "").replace("0x", "")
+                decoded_hex = bytes.fromhex(hex_clean).decode("utf-8", errors="ignore")
+                return f"This is Hex encoding (Decoded: {decoded_hex})"
+            except Exception:
+                return "This is Hex / Hexadecimal encoding"
+
+        # 5. URL Encoding Detection
+        if "%" in cleaned_data:
+            decoded_url = urllib.parse.unquote(cleaned_data)
+            if decoded_url != cleaned_data:
+                return f"This is URL encoding (Decoded: {decoded_url})"
+
+        # 6. Caesar Cipher Brute-Force Detection
+        caesar_match = self._check_caesar(cleaned_data)
         if caesar_match:
             shift, sample_text = caesar_match
-            return f"This is Caesar cipher (Shift: {shift}, Decrypted: {sample_text})"
+            return f"This is Caesar cipher (Shift: {shift}, Sample Decryption: {sample_text})"
 
         return f"Generic text or unrecognized cipher pattern: {data}"
 
-    def _decode_clean_utf8(self, raw: bytes):
-        if not raw:
-            return None
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            return None
-        printable = sum(1 for c in text if c.isprintable() or c in "\\t\\n\\r")
-        return text if (printable / len(text)) >= 0.92 else None
-
     def _is_base64(self, data: str) -> bool:
-        cleaned = re.sub(r"[\\r\\n\\s]+", "", data)
-        if len(cleaned) < 4 or len(cleaned) % 4 == 1:
+        if len(data) < 4:
             return False
-        return bool(re.match(r"^[A-Za-z0-9+/]+={0,2}$", cleaned))
+        cleaned = data.replace("\\n", "").replace("\\r", "").replace(" ", "")
+        return bool(re.match(r"^[A-Za-z0-9+/]+={0,2}$", cleaned)) and len(cleaned) % 4 == 0
 
     def _is_hex(self, data: str) -> bool:
-        cleaned = re.sub(r"[\\s:,-]+", "", data.replace("0x", "").replace("0X", ""))
+        cleaned = data.replace(" ", "").replace("0x", "")
         if len(cleaned) < 2 or len(cleaned) % 2 != 0:
             return False
         return bool(re.match(r"^[0-9a-fA-F]+$", cleaned))
 
-    def _identify_hash(self, data: str):
+    def _identify_hash(self, data: str) -> str:
         cleaned = data.lower().strip()
         if not re.match(r"^[0-9a-f]+$", cleaned):
             return None
-        return {32: "MD5 / NTLM", 40: "SHA-1", 64: "SHA-256", 128: "SHA-512"}.get(len(cleaned))
+        length = len(cleaned)
+        if length == 32:
+            return "MD5"
+        elif length == 40:
+            return "SHA-1"
+        elif length == 64:
+            return "SHA-256"
+        elif length == 128:
+            return "SHA-512"
+        return None
 
     def _decrypt_vigenere(self, data: str, key: str) -> str:
         decoded = []
         key = key.lower()
-        key_idx = 0
-        for ch in data:
-            if ch.isalpha():
-                shift = ord(key[key_idx % len(key)]) - ord("a")
-                base = ord("A") if ch.isupper() else ord("a")
-                decoded.append(chr((ord(ch) - base - shift) % 26 + base))
-                key_idx += 1
+        key_length = len(key)
+        key_index = 0
+        for char in data:
+            if char.isalpha():
+                shift = ord(key[key_index % key_length]) - ord("a")
+                if char.isupper():
+                    dec_char = chr((ord(char) - ord("A") - shift) % 26 + ord("A"))
+                else:
+                    dec_char = chr((ord(char) - ord("a") - shift) % 26 + ord("a"))
+                decoded.append(dec_char)
+                key_index += 1
             else:
-                decoded.append(ch)
+                decoded.append(char)
         return "".join(decoded)
 
     def _check_caesar(self, data: str):
-        orig_words = set(re.findall(r"[a-z]+", data.lower()))
-        if orig_words & self.COMMON_WORDS:
-            return None
-        best = None
-        best_hits = 0
+        common_words = {"the", "and", "this", "that", "is", "cipher", "secret", "hello", "for", "with", "you"}
         for shift in range(1, 26):
             sample = []
-            for ch in data:
-                if ch.isalpha():
-                    base = ord("A") if ch.isupper() else ord("a")
-                    sample.append(chr((ord(ch) - base - shift) % 26 + base))
+            for char in data:
+                if char.isalpha():
+                    base = ord("A") if char.isupper() else ord("a")
+                    sample.append(chr((ord(char) - base - shift) % 26 + base))
                 else:
-                    sample.append(ch)
+                    sample.append(char)
             text = "".join(sample)
-            hits = len(set(re.findall(r"[a-z]+", text.lower())) & self.COMMON_WORDS)
-            if hits > best_hits:
-                best_hits = hits
-                best = (shift, text)
-        return best
+            text_lower = text.lower()
+            if any(word in text_lower for word in common_words):
+                return shift, text
+        return None
 `;
 
 let pyodidePromise: Promise<PyodideInstance> | null = null;
