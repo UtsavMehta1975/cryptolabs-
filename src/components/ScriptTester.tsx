@@ -396,9 +396,19 @@ try:
 
     if "CyberChefUniversalClassifier" in _ns and callable(_ns["CyberChefUniversalClassifier"]):
         _inst = _ns["CyberChefUniversalClassifier"]()
-        _out = _call_smart(_inst.identify)
-        _result["entrypoint"] = "CyberChefUniversalClassifier().identify(...)"
-        _result["output"] = "" if _out is None else str(_out)
+        if hasattr(_inst, "decode") and callable(_inst.decode):
+            _out = _call_smart(_inst.decode)
+            _result["entrypoint"] = "CyberChefUniversalClassifier().decode(...)"
+            _result["output"] = json.dumps(_out, indent=2) if isinstance(_out, (dict, list)) else str(_out)
+        else:
+            _out = _call_smart(_inst.identify)
+            _result["entrypoint"] = "CyberChefUniversalClassifier().identify(...)"
+            _result["output"] = "" if _out is None else str(_out)
+        _result["ok"] = True
+    elif "decode" in _ns and callable(_ns["decode"]):
+        _out = _call_smart(_ns["decode"])
+        _result["entrypoint"] = "decode(...)"
+        _result["output"] = json.dumps(_out, indent=2) if isinstance(_out, (dict, list)) else str(_out)
         _result["ok"] = True
     elif "identify" in _ns and callable(_ns["identify"]):
         _out = _call_smart(_ns["identify"])

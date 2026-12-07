@@ -82,6 +82,34 @@ export interface ClassifyRequest extends CryptoParams {
 
 export interface ClassifyResponse {
   verdict: string;
+  decoded?: string;
+  algorithm?: string;
+  steps?: string[];
+  confidence?: number;
+  elapsedMs: number;
+  backendMode: 'mock' | 'real';
+}
+
+export interface DecodeRequest extends CryptoParams {
+  input: string;
+  depth?: number;
+}
+
+export interface DecodeResponse {
+  decoded: string;
+  algorithm: string;
+  steps: string[];
+  confidence: number;
+  key_used: string | null;
+  key_required: boolean;
+  identified_only: boolean;
+  summary: string;
+  alternatives?: Array<{
+    algorithm?: string;
+    steps?: string[];
+    decoded: string;
+    confidence: number;
+  }>;
   elapsedMs: number;
   backendMode: 'mock' | 'real';
 }
@@ -120,6 +148,7 @@ export interface BackendService {
   checkHealth(): Promise<BackendHealth>;
   getOperations(): Promise<Operation[]>;
   classify(request: ClassifyRequest): Promise<ClassifyResponse>;
+  decode(request: DecodeRequest): Promise<DecodeResponse>;
   runMagic(request: MagicRequest): Promise<MagicResponse>;
   executeRecipe(
     input: string,

@@ -21,6 +21,8 @@ import type {
   ClassifyRequest,
   ClassifyResponse,
   CryptoParams,
+  DecodeRequest,
+  DecodeResponse,
   MagicRequest,
   MagicResponse,
   MagicResult,
@@ -742,7 +744,47 @@ export class MockBackendService implements BackendService {
       : `Mock Classifier: ${detected}`;
     return {
       verdict,
+      decoded: top ? top.fullOutput : request.input,
+      algorithm: detected,
       elapsedMs: Math.round(performance.now() - started),
+      backendMode: this.mode,
+    };
+  }
+
+  async decode(request: DecodeRequest): Promise<DecodeResponse> {
+    const started = performance.now();
+    const magic = await this.runMagic({
+      input: request.input,
+      depth: request.depth ?? 3,
+      intensive: false,
+    });
+    const top = magic.results[0];
+    const elapsedMs = Math.round(performance.now() - started);
+    if (top) {
+      const steps = top.recipe.steps.map((s) => s.operationName);
+      return {
+        decoded: top.fullOutput,
+        algorithm: steps.join(' -> '),
+        steps,
+        confidence: top.confidence,
+        key_used: request.key ?? null,
+        key_required: false,
+        identified_only: false,
+        summary: `Mock Decode: ${steps.join(' -> ')} (Decoded: ${top.fullOutput})`,
+        elapsedMs,
+        backendMode: this.mode,
+      };
+    }
+    return {
+      decoded: request.input,
+      algorithm: magic.detectedEncoding,
+      steps: [],
+      confidence: 0,
+      key_used: request.key ?? null,
+      key_required: false,
+      identified_only: true,
+      summary: `Mock Classifier: ${magic.detectedEncoding}`,
+      elapsedMs,
       backendMode: this.mode,
     };
   }

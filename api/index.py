@@ -22,6 +22,7 @@ if ROOT_DIR not in sys.path:
 
 from backend.calculator import (  # noqa: E402
     classify_input,
+    decode_input,
     execute_recipe_calculation,
     get_diagnostics,
     get_operations,
@@ -53,6 +54,20 @@ def handle_api_request(
                 iv=body.get("iv"),
                 nonce=body.get("nonce"),
                 aad=body.get("aad") or "",
+            )
+
+        if clean_path == "/api/decode":
+            data = body.get("input")
+            if not isinstance(data, str):
+                return 400, {"error": 'Request body must include string field "input".'}
+            depth = int(body.get("depth") or 3)
+            return 200, decode_input(
+                data=data,
+                key=body.get("key"),
+                iv=body.get("iv"),
+                nonce=body.get("nonce"),
+                aad=body.get("aad") or "",
+                depth=depth,
             )
 
         if clean_path == "/api/magic":

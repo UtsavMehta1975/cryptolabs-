@@ -28,6 +28,8 @@ export type {
   ClassifyRequest,
   ClassifyResponse,
   CryptoParams,
+  DecodeRequest,
+  DecodeResponse,
   ExecuteRecipeRequest,
   ExecuteRecipeResponse,
   MagicRequest,

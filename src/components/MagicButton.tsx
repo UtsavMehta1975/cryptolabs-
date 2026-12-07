@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Loader2, Lock, Zap } from 'lucide-react';
+import { Sparkles, Loader2, Lock, Zap, Unlock } from 'lucide-react';
 import { useStore } from '../store/useStore';
 
 export const MagicButton: React.FC = () => {
@@ -7,34 +7,53 @@ export const MagicButton: React.FC = () => {
   const depth = useStore((s) => s.depth);
   const intensive = useStore((s) => s.intensive);
   const loading = useStore((s) => s.loading);
+  const executingRecipe = useStore((s) => s.executingRecipe);
   const backendMode = useStore((s) => s.backendMode);
   const setDepth = useStore((s) => s.setDepth);
   const setIntensive = useStore((s) => s.setIntensive);
   const runMagic = useStore((s) => s.runMagic);
+  const runDirectDecode = useStore((s) => s.runDirectDecode);
 
   const isMock = backendMode === 'mock';
 
   return (
     <div className="arcane-panel mt-4 flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-      {/* Primary Spell Invocation CTA */}
-      <button
-        type="button"
-        onClick={() => void runMagic()}
-        disabled={loading || !input.trim()}
-        className="spell-cast-btn animate-shimmer-flow animate-pulse-glow group relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-xl border border-amber-300/60 px-6 py-3.5 font-arcane text-sm font-extrabold tracking-widest text-white transition hover:scale-[1.02] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:animate-none dark:focus:ring-offset-[#07060e]"
-      >
-        {loading ? (
-          <>
+      {/* Primary Spell Invocation + Direct Decode Buttons */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => void runMagic()}
+          disabled={loading || !input.trim()}
+          className="spell-cast-btn animate-shimmer-flow animate-pulse-glow group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl border border-amber-300/60 px-5 py-3 font-arcane text-xs font-extrabold tracking-widest text-white transition hover:scale-[1.02] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:animate-none dark:focus:ring-offset-[#07060e]"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              INVOKING…
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-4 w-4 text-amber-200 transition-transform group-hover:rotate-12" />
+              ✧ CAST MAGIC ✧
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void runDirectDecode()}
+          disabled={executingRecipe || !input.trim()}
+          title="Identify and directly decode/decrypt (uses Key/IV/Nonce if provided)"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/60 bg-emerald-600/20 px-4 py-3 font-mono text-xs font-bold text-emerald-800 shadow-[0_0_14px_rgba(16,185,129,0.2)] transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-45 dark:text-emerald-300"
+        >
+          {executingRecipe ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-            INVOKING RUNES…
-          </>
-        ) : (
-          <>
-            <Sparkles className="h-4 w-4 text-amber-200 transition-transform group-hover:rotate-12" />
-            ✧ CAST MAGIC SPELL ✧
-          </>
-        )}
-      </button>
+          ) : (
+            <Unlock className="h-4 w-4" />
+          )}
+          DECODE
+        </button>
+      </div>
 
       {/* Depth Slider & Intensive Overdrive */}
       <div className="flex flex-wrap items-center gap-5">

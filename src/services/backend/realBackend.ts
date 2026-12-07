@@ -9,6 +9,8 @@ import type {
   ClassifyRequest,
   ClassifyResponse,
   CryptoParams,
+  DecodeRequest,
+  DecodeResponse,
   ExecuteRecipeResponse,
   MagicRequest,
   MagicResponse,
@@ -91,6 +93,13 @@ export class RealBackendService implements BackendService {
 
   async classify(request: ClassifyRequest): Promise<ClassifyResponse> {
     return this.requestJson<ClassifyResponse>('/classify', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+  }
+
+  async decode(request: DecodeRequest): Promise<DecodeResponse> {
+    return this.requestJson<DecodeResponse>('/decode', {
       method: 'POST',
       body: JSON.stringify(request),
     });

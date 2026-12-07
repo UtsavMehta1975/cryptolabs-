@@ -158,6 +158,7 @@ interface MagicChefStore {
   setBackendMode: (mode: 'mock' | 'real') => Promise<void>;
   loadOperations: () => Promise<void>;
   runMagic: () => Promise<void>;
+  runDirectDecode: () => Promise<void>;
   applyRecipe: (recipe: Recipe) => Promise<void>;
   clearWorkspace: () => void;
 
@@ -481,6 +482,90 @@ export const useStore = create<MagicChefStore>((set, get) => ({
       const tb = err instanceof ApiRequestError ? err.traceback : undefined;
       get().addLog('error', 'api', `POST /magic failed: ${msg}`, tb);
       get().addIssue('error', 'POST /magic', msg, tb);
+      get().addToast('error', msg);
+    }
+  },
+
+  runDirectDecode: async () => {
+    const { input, depth, recentInputs, cryptoParams, backendMode } = get();
+    if (!input.trim()) {
+      get().addToast('info', 'Paste or load some encoded input first.');
+      return;
+    }
+
+    const svc = getActiveService(backendMode);
+    const started = performance.now();
+    set({ executingRecipe: true });
+
+    const payload = {
+      input,
+      depth,
+      ...(cryptoParams.key.trim() ? { key: cryptoParams.key.trim() } : {}),
+      ...(cryptoParams.iv.trim() ? { iv: cryptoParams.iv.trim() } : {}),
+      ...(cryptoParams.nonce.trim() ? { nonce: cryptoParams.nonce.trim() } : {}),
+      ...(cryptoParams.aad.trim() ? { aad: cryptoParams.aad.trim() } : {}),
+    };
+
+    get().addLog(
+      'req',
+      backendMode === 'real' ? 'api' : 'mock',
+      `POST ${backendMode === 'real' ? `${API_BASE_URL}/decode` : 'mock://decode'} (depth=${depth}, key=${cryptoParams.key.trim() ? 'yes' : 'no'})`
+    );
+
+    try {
+      const res = await svc.decode(payload);
+      const elapsed = Math.round(performance.now() - started);
+
+      const trimmed = input.trim();
+      const updatedRecents = [
+        trimmed,
+        ...recentInputs.filter((item) => item !== trimmed),
+      ].slice(0, 8);
+
+      const steps =
+        res.steps && res.steps.length > 0
+          ? res.steps.map((name) => ({
+              operationId: 'universal_decode',
+              operationName: name,
+            }))
+          : [
+              {
+                operationId: 'universal_decode',
+                operationName: res.algorithm || 'Auto-Decode',
+              },
+            ];
+
+      set({
+        selectedRecipe: {
+          id: `decode_${Date.now()}`,
+          steps,
+        },
+        workspaceOutput: res.identified_only ? res.summary : res.decoded,
+        classifierVerdict: res.summary,
+        recentInputs: updatedRecents,
+        executingRecipe: false,
+      });
+      persistSnapshot(get);
+
+      get().addLog(
+        'res',
+        backendMode === 'real' ? 'api' : 'mock',
+        `Decoded [${res.algorithm}] (${res.confidence}%) → ${res.decoded.length} chars`,
+        res.summary,
+        elapsed
+      );
+
+      if (res.key_required) {
+        get().addToast('info', `${res.algorithm} detected — enter Key in Secret Sigils to decrypt.`);
+      } else {
+        get().addToast('success', `Decoded via ${res.algorithm} (${res.confidence}%).`);
+      }
+    } catch (err) {
+      set({ executingRecipe: false });
+      const msg = err instanceof Error ? err.message : 'Direct decode failed.';
+      const tb = err instanceof ApiRequestError ? err.traceback : undefined;
+      get().addLog('error', 'api', `POST /decode failed: ${msg}`, tb);
+      get().addIssue('error', 'POST /decode', msg, tb);
       get().addToast('error', msg);
     }
   },
