@@ -24,6 +24,16 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 class CyberChefUniversalClassifier:
+    def __init__(self):
+        self.common_words = {
+            "the", "and", "this", "that", "is", "cipher", "secret",
+            "hello", "for", "with", "you", "meeting", "will", "take",
+            "place", "at", "midnight",
+        }
+        self.common_bigrams = {
+            "TH", "HE", "IN", "ER", "AN", "RE", "ND", "AT", "ON", "NT", "HA", "ES",
+        }
+
     def identify(self, data: str, key: str = None) -> str:
         cleaned_data = data.strip()
 
@@ -44,12 +54,25 @@ class CyberChefUniversalClassifier:
             except Exception:
                 pass
 
-        # 3. Universal Vigenère Cipher Detection & Decryption
+        # 3. Keyed Classical Ciphers (Playfair & Vigenère)
         if key and key.strip():
             cleaned_key = "".join([c for c in key if c.isalpha()])
             if cleaned_key:
-                decrypted = self._decrypt_vigenere(cleaned_data, cleaned_key)
-                return f"This is vigenere cipher (Decrypted: {decrypted}, Key: {key})"
+                vig_dec = self._decrypt_vigenere(cleaned_data, cleaned_key)
+                if self._is_playfair_candidate(cleaned_data):
+                    pf_dec = self._decrypt_playfair(cleaned_data, cleaned_key)
+                    if pf_dec and self._looks_like_english(pf_dec) and not self._looks_like_english(vig_dec):
+                        return f"This is Playfair cipher (Decrypted: {pf_dec}, Key: {key})"
+
+                if self._looks_like_english(vig_dec):
+                    return f"This is Vigenere cipher (Decrypted: {vig_dec}, Key: {key})"
+
+                if self._is_playfair_candidate(cleaned_data):
+                    pf_dec = self._decrypt_playfair(cleaned_data, cleaned_key)
+                    if pf_dec and self._bigram_score(pf_dec) > self._bigram_score(vig_dec):
+                        return f"This is Playfair cipher candidate (Decrypted: {pf_dec}, Key: {key})"
+
+                return f"This is Vigenere cipher candidate (Decrypted: {vig_dec}, Key: {key})"
 
         # 4. Universal Hex / Hexadecimal Detection
         if self._is_hex(cleaned_data):
@@ -72,7 +95,69 @@ class CyberChefUniversalClassifier:
             shift, sample_text = caesar_match
             return f"This is Caesar cipher (Shift: {shift}, Sample Decryption: {sample_text})"
 
+        # 7. Keyless Playfair Structural Detection
+        if self._is_playfair_candidate(cleaned_data, strict=True):
+            return "This is likely a Playfair cipher (key required for decryption)"
+
         return f"Generic text or unrecognized cipher pattern: {data}"
+
+    def _is_playfair_candidate(self, data: str, strict: bool = False) -> bool:
+        letters = [c.upper() for c in data if c.isalpha()]
+        if any(not (c.isalpha() or c.isspace()) for c in data):
+            return False
+        if len(letters) < (8 if strict else 4) or len(letters) % 2 != 0:
+            return False
+        if "J" in letters:
+            return False
+        for i in range(0, len(letters), 2):
+            if letters[i] == letters[i + 1]:
+                return False
+        return True
+
+    def _build_playfair_matrix(self, key: str):
+        clean_key = key.upper().replace("J", "I")
+        seen = []
+        for ch in clean_key:
+            if ch.isalpha() and ch not in seen:
+                seen.append(ch)
+        for ch in "ABCDEFGHIKLMNOPQRSTUVWXYZ":
+            if ch not in seen:
+                seen.append(ch)
+        grid = [seen[i : i + 5] for i in range(0, 25, 5)]
+        pos = {grid[r][c]: (r, c) for r in range(5) for c in range(5)}
+        return grid, pos
+
+    def _decrypt_playfair(self, data: str, key: str) -> str:
+        letters = [c.upper().replace("J", "I") for c in data if c.isalpha()]
+        if len(letters) % 2 != 0 or not letters:
+            return ""
+        grid, pos = self._build_playfair_matrix(key)
+        out = []
+        for i in range(0, len(letters), 2):
+            a, b = letters[i], letters[i + 1]
+            r1, c1 = pos[a]
+            r2, c2 = pos[b]
+            if r1 == r2:
+                out.append(grid[r1][(c1 - 1) % 5])
+                out.append(grid[r2][(c2 - 1) % 5])
+            elif c1 == c2:
+                out.append(grid[(r1 - 1) % 5][c1])
+                out.append(grid[(r2 - 1) % 5][c2])
+            else:
+                out.append(grid[r1][c2])
+                out.append(grid[r2][c1])
+        return "".join(out)
+
+    def _bigram_score(self, text: str) -> int:
+        upper = "".join(c.upper() for c in text if c.isalpha())
+        if len(upper) < 2:
+            return 0
+        return sum(1 for i in range(len(upper) - 1) if upper[i : i + 2] in self.common_bigrams)
+
+    def _looks_like_english(self, text: str) -> bool:
+        lower = text.lower()
+        word_hits = sum(1 for word in self.common_words if word in lower)
+        return word_hits >= 2 or (word_hits >= 1 and self._bigram_score(text) >= 4)
 
     def _is_base64(self, data: str) -> bool:
         if len(data) < 4:
@@ -120,7 +205,6 @@ class CyberChefUniversalClassifier:
         return "".join(decoded)
 
     def _check_caesar(self, data: str):
-        common_words = {"the", "and", "this", "that", "is", "cipher", "secret", "hello", "for", "with", "you"}
         for shift in range(1, 26):
             sample = []
             for char in data:
@@ -130,8 +214,7 @@ class CyberChefUniversalClassifier:
                 else:
                     sample.append(char)
             text = "".join(sample)
-            text_lower = text.lower()
-            if any(word in text_lower for word in common_words):
+            if self._looks_like_english(text):
                 return shift, text
         return None
 
@@ -248,6 +331,13 @@ OPERATIONS: List[Dict[str, Any]] = [
         "description": "Reverses the Latin alphabet (A<->Z, a<->z).",
         "category": "Cipher",
         "supportsMagic": True,
+    },
+    {
+        "id": "playfair_decrypt",
+        "name": "Playfair Decrypt",
+        "description": "Decrypts a 5x5 Playfair digraph cipher using the provided Secret Sigil Key.",
+        "category": "Cipher",
+        "supportsMagic": False,
     },
     {
         "id": "gunzip",
@@ -517,6 +607,14 @@ def _exec_step_bytes(
 
     if op_id == "atbash":
         return _atbash(raw.decode("utf-8")).encode("utf-8")
+
+    if op_id == "playfair_decrypt":
+        if not key or not key.strip():
+            raise ValueError("Playfair Decrypt requires a key (set Key in Secret Sigils).")
+        cleaned_key = "".join(c for c in key if c.isalpha())
+        if not cleaned_key:
+            raise ValueError("Playfair key must contain alphabetic characters.")
+        return _classifier._decrypt_playfair(raw.decode("utf-8"), cleaned_key).encode("utf-8")
 
     if op_id == "gunzip":
         if not raw.startswith(b"\x1f\x8b"):
