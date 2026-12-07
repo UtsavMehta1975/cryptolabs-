@@ -113,22 +113,22 @@ export const DebugTerminal: React.FC = () => {
   return (
     <section
       aria-label="Live Debug Terminal"
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-700/80 bg-slate-950 text-slate-100 shadow-2xl shadow-black/60"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t-2 border-amber-500/50 bg-[#05040b]/95 text-emerald-100 shadow-[0_-10px_40px_rgba(0,0,0,0.85)] backdrop-blur-md"
     >
       {/* Top Bar */}
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/95 px-3 py-2 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 border-b border-emerald-500/20 bg-[#0a0816]/95 px-3 py-2 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={toggleTerminal}
-            className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-xs font-semibold text-slate-100 transition hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-md px-2 py-1 font-mono text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/15"
           >
-            <TerminalIcon className="h-3.5 w-3.5 text-cyan-400" />
-            <span>Debug Terminal</span>
+            <TerminalIcon className="h-3.5 w-3.5 text-amber-400" />
+            <span>root@cryptolekh:~$</span>
             {terminalOpen ? (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-amber-400/80" />
             ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronUp className="h-3.5 w-3.5 text-amber-400/80" />
             )}
           </button>
 
@@ -152,14 +152,14 @@ export const DebugTerminal: React.FC = () => {
 
           {/* Sub-tabs */}
           {terminalOpen && (
-            <div className="ml-1 flex items-center gap-1 rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+            <div className="ml-1 flex items-center gap-1 rounded-lg border border-amber-500/25 bg-[#05040b] p-0.5">
               <button
                 type="button"
                 onClick={() => setTab('console')}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                   tab === 'console'
-                    ? 'bg-slate-800 text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'text-slate-400 hover:text-amber-200'
                 }`}
               >
                 Console ({logs.length})
@@ -168,10 +168,10 @@ export const DebugTerminal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTab('issues')}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
                   tab === 'issues'
-                    ? 'bg-slate-800 text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'text-slate-400 hover:text-amber-200'
                 }`}
               >
                 <AlertTriangle

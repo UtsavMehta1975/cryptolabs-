@@ -362,23 +362,23 @@ export const ScriptTester: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Intro Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-500/30 bg-cyan-500/5 px-4 py-3 text-xs text-slate-700 dark:text-slate-200">
+      <div className="arcane-panel flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-stone-700 dark:text-emerald-100">
         <div className="flex items-start gap-2.5">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan-500" />
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
           <div>
-            <strong className="font-semibold text-slate-900 dark:text-white">
-              Developer Script Sandbox (Safe Browser Python WASM)
+            <strong className="font-arcane text-xs font-bold tracking-wider text-stone-900 dark:text-amber-300">
+              ARCANE PYTHON RUNE SANDBOX (IN-BROWSER WASM)
             </strong>
-            <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-              Paste or upload a new Python script (e.g. a new{' '}
-              <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">
+            <p className="mt-0.5 font-mono text-[11px] text-stone-600 dark:text-slate-300">
+              Inscribe or upload a new Python script (e.g.{' '}
+              <code className="rounded bg-amber-500/15 px-1 py-0.5 font-mono text-[11px] text-amber-800 dark:text-amber-300">
                 CyberChefUniversalClassifier
               </code>
-              ) to test it directly on the website and compare against the live{' '}
-              <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">
+              ) to test live in-browser and compare against the deployed{' '}
+              <code className="rounded bg-emerald-500/15 px-1 py-0.5 font-mono text-[11px] text-emerald-800 dark:text-emerald-300">
                 backend/calculator.py
               </code>{' '}
-              deployed on Vercel. Errors and tracebacks stream live to the Debug Terminal below.
+              oracle. Errors stream directly into <strong>root@cryptolekh:~$</strong> below.
             </p>
           </div>
         </div>
@@ -386,12 +386,12 @@ export const ScriptTester: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: Python Script Editor */}
-        <section className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <section className="arcane-panel flex flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-600/20 px-4 py-3 dark:border-amber-500/20">
             <div className="flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-cyan-500" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                New Python Script (<code>calculator.py</code>)
+              <Code2 className="h-4 w-4 text-emerald-500" />
+              <h2 className="font-arcane text-sm font-bold tracking-wider text-stone-900 dark:text-amber-200">
+                NEW RUNE SCRIPT (<code>calculator.py</code>)
               </h2>
             </div>
 
@@ -444,9 +444,9 @@ export const ScriptTester: React.FC = () => {
 
         {/* Right: Test Payload, Run Controls & Side-by-Side Comparison */}
         <div className="flex flex-col gap-5">
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Test Input &amp; Parameters
+          <section className="arcane-panel p-4">
+            <h3 className="font-arcane text-sm font-bold tracking-wider text-stone-900 dark:text-amber-200">
+              TEST INSCRIPTION &amp; SIGILS
             </h3>
 
             <div className="mt-3 space-y-3">
@@ -500,7 +500,7 @@ export const ScriptTester: React.FC = () => {
                   type="button"
                   onClick={() => void handleRunCustomScript()}
                   disabled={runningScript}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-cyan-500/20 transition hover:from-cyan-400 hover:to-blue-500 disabled:opacity-50"
+                  className="spell-cast-btn animate-shimmer-flow inline-flex items-center gap-2 rounded-xl border border-amber-300/60 px-4 py-2.5 font-arcane text-xs font-extrabold tracking-wider text-white shadow-[0_0_16px_rgba(16,185,129,0.3)] transition hover:scale-[1.02] disabled:opacity-50"
                 >
                   {runningScript ? (
                     <>
@@ -535,7 +535,7 @@ export const ScriptTester: React.FC = () => {
           </section>
 
           {/* Custom Script Output */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="arcane-panel p-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 New Script Output (Browser Python)
@@ -583,7 +583,7 @@ export const ScriptTester: React.FC = () => {
           </section>
 
           {/* Live Deployed Backend Comparison */}
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <section className="arcane-panel p-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Live Backend Output (<code>backend/calculator.py</code>)

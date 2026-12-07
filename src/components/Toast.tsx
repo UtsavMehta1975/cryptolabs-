@@ -13,10 +13,10 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((toast) => {
         const styles =
           toast.type === 'error'
-            ? 'border-rose-500/40 bg-rose-50 text-rose-900 dark:bg-rose-950/90 dark:text-rose-100'
+            ? 'border-rose-500/50 bg-rose-50/95 text-rose-900 dark:bg-[#1a0812]/95 dark:text-rose-200'
             : toast.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/90 dark:text-emerald-100'
-              : 'border-cyan-500/40 bg-cyan-50 text-cyan-900 dark:bg-slate-900/95 dark:text-slate-100';
+              ? 'border-emerald-500/50 bg-emerald-50/95 text-emerald-900 dark:bg-[#071813]/95 dark:text-emerald-200'
+              : 'border-amber-500/50 bg-amber-50/95 text-amber-900 dark:bg-[#141024]/95 dark:text-amber-200';
 
         const Icon =
           toast.type === 'error'

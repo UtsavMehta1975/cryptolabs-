@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Wand2, Clock, SearchX } from 'lucide-react';
+import { Wand2, Clock, SearchX } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import type { MagicResult } from '../services/backend';
 import { RecipeCard } from './RecipeCard';
@@ -21,25 +21,25 @@ export const ResultsPanel: React.FC = () => {
   };
 
   return (
-    <section className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="arcane-panel flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+      <div className="flex items-center justify-between border-b border-amber-600/20 px-4 py-3 dark:border-amber-500/20">
         <div className="flex items-center gap-2">
-          <Wand2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            Magic Results
+          <Wand2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          <h2 className="font-arcane text-sm font-bold tracking-wider text-stone-900 dark:text-amber-200">
+            ORACLE REVELATIONS
           </h2>
           {results.length > 0 && (
-            <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-700 dark:text-cyan-300">
-              Top {results.length}
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              TOP {results.length}
             </span>
           )}
         </div>
 
         {lastMagicMeta && !loading && (
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-amber-700 dark:text-amber-300/80">
             <Clock className="h-3.5 w-3.5" />
-            {lastMagicMeta.elapsedMs} ms
+            {lastMagicMeta.elapsedMs}ms
           </span>
         )}
       </div>
@@ -51,14 +51,14 @@ export const ResultsPanel: React.FC = () => {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="animate-pulse rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60"
+                className="animate-pulse rounded-xl border border-amber-500/20 bg-stone-100 p-4 dark:bg-[#090714]"
               >
                 <div className="flex items-center justify-between">
-                  <div className="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800" />
-                  <div className="h-5 w-12 rounded-full bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-5 w-44 rounded bg-stone-200 dark:bg-emerald-950/60" />
+                  <div className="h-5 w-12 rounded-full bg-stone-200 dark:bg-amber-950/60" />
                 </div>
-                <div className="mt-3 h-1.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
-                <div className="mt-3 h-14 w-full rounded-lg bg-slate-200 dark:bg-slate-800" />
+                <div className="mt-3 h-1.5 w-full rounded bg-stone-200 dark:bg-slate-800" />
+                <div className="mt-3 h-14 w-full rounded-lg bg-stone-200 dark:bg-slate-900" />
               </div>
             ))}
           </div>
@@ -71,34 +71,65 @@ export const ResultsPanel: React.FC = () => {
                 isSelected={selectedRecipe?.id === result.recipe.id}
                 onApply={handleApply}
                 onViewDetails={setDetailResult}
-                onCopied={() => addToast('success', 'Copied decoded output to clipboard.')}
+                onCopied={() =>
+                  addToast('success', 'Copied decoded revelation to clipboard.')
+                }
               />
             ))}
           </div>
         ) : hasRunMagic ? (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-6 text-center dark:border-slate-700">
-            <SearchX className="h-9 w-9 text-slate-400" />
-            <h3 className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
-              No decoding chains matched
+          <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-amber-600/35 px-6 text-center dark:border-amber-500/30">
+            <SearchX className="h-9 w-9 text-amber-500/80" />
+            <h3 className="mt-3 font-arcane text-sm font-bold tracking-wider text-stone-800 dark:text-amber-200">
+              NO RUNE CHAINS MATCHED
             </h3>
-            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              The input may already be plain text, encrypted with an unknown key, or require a deeper chain. Try increasing Depth or using Manual Operations below.
+            <p className="mt-1.5 max-w-sm font-mono text-xs text-stone-500 dark:text-slate-400">
+              The scroll may already be plaintext, require a secret key/IV/nonce sigil, or need deeper recursion. Try raising Depth or using the Manual Spellbook below.
             </p>
           </div>
         ) : (
-          <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 px-6 text-center dark:border-slate-800">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
-              <Sparkles className="h-5 w-5" />
+          <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-emerald-600/30 px-6 text-center dark:border-emerald-500/25">
+            <div className="relative flex h-20 w-20 items-center justify-center">
+              <svg
+                viewBox="0 0 100 100"
+                className="h-20 w-20 animate-spin-slow text-amber-500"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="44"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeDasharray="5 4"
+                />
+                <polygon
+                  points="50,10 85,72 15,72"
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="1.8"
+                />
+                <polygon
+                  points="50,90 15,28 85,28"
+                  fill="none"
+                  stroke="#f59e0b"
+                  strokeWidth="1.8"
+                />
+                <circle cx="50" cy="50" r="6" fill="#a855f7" />
+              </svg>
             </div>
-            <h3 className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Ready to decode
+            <h3 className="mt-3 font-arcane text-sm font-bold tracking-widest text-stone-800 dark:text-amber-200">
+              AWAITING INVOCATION
             </h3>
-            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              Paste encoded text or hex on the left (or pick a sample) and click{' '}
-              <span className="font-semibold text-cyan-600 dark:text-cyan-400">
-                ✨ Magic
+            <p className="mt-1.5 max-w-sm font-mono text-xs text-stone-500 dark:text-slate-400">
+              Inscribe ciphertext on the left (or pick from{' '}
+              <span className="text-amber-600 dark:text-amber-300">✧ Spells</span>)
+              and click{' '}
+              <span className="font-bold text-emerald-600 dark:text-emerald-300">
+                ✧ CAST MAGIC SPELL ✧
               </span>{' '}
-              to automatically discover ranked decoding recipes.
+              to decode layers automatically.
             </p>
           </div>
         )}

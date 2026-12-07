@@ -22,13 +22,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="arcane-panel w-full max-w-md overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Settings
+        <div className="flex items-center justify-between border-b border-amber-500/25 px-5 py-4">
+          <h3 className="font-arcane text-base font-bold tracking-wider text-stone-900 dark:text-amber-200">
+            GRIMOIRE SETTINGS
           </h3>
           <button
             type="button"
